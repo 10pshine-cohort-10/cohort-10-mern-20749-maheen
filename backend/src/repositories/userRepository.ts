@@ -24,14 +24,23 @@ function toUserRecord(row: UserRow): UserRecord {
 }
 
 export async function findUserByEmail(email: string): Promise<UserRecord | null> {
-  // ? placeholders let mysql2 escape the value, which prevents sql injection
-  const [rows] = await pool.execute<UserRow[]>(`SELECT ${USER_COLUMNS} FROM users WHERE email = ? LIMIT 1`, [email]);
-  return rows[0] ? toUserRecord(rows[0]) : null;
+  try {
+    // ? placeholders let mysql2 escape the value, which prevents sql injection
+    const [rows] = await pool.execute<UserRow[]>(`SELECT ${USER_COLUMNS} FROM users WHERE email = ? LIMIT 1`, [email]);
+    return rows[0] ? toUserRecord(rows[0]) : null;
+  } catch (err) {
+    // keep the original mysql error as the cause so it still shows up in the logs
+    throw new Error('Failed to look up user by email', { cause: err });
+  }
 }
 
 export async function findUserById(id: number): Promise<UserRecord | null> {
-  const [rows] = await pool.execute<UserRow[]>(`SELECT ${USER_COLUMNS} FROM users WHERE id = ? LIMIT 1`, [id]);
-  return rows[0] ? toUserRecord(rows[0]) : null;
+  try {
+    const [rows] = await pool.execute<UserRow[]>(`SELECT ${USER_COLUMNS} FROM users WHERE id = ? LIMIT 1`, [id]);
+    return rows[0] ? toUserRecord(rows[0]) : null;
+  } catch (err) {
+    throw new Error('Failed to look up user by id', { cause: err });
+  }
 }
 
 export async function createUser(name: string, email: string, passwordHash: string): Promise<number> {
@@ -46,6 +55,6 @@ export async function createUser(name: string, email: string, passwordHash: stri
     if ((err as { code?: string }).code === 'ER_DUP_ENTRY') {
       throw new AppError('An account with this email already exists', 409);
     }
-    throw err;
+    throw new Error('Failed to create user', { cause: err });
   }
 }

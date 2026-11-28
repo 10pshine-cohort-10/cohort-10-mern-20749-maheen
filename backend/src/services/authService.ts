@@ -11,23 +11,34 @@ const SALT_ROUNDS = 12;
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', SALT_ROUNDS);
 
 export async function signup(input: SignupInput): Promise<PublicUser> {
-  const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
-  const userId = await createUser(input.name, input.email, passwordHash);
+  try {
+    const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
+    const userId = await createUser(input.name, input.email, passwordHash);
 
-  const user = await findUserById(userId);
-  if (!user) {
-    throw new AppError('Could not create the account', 500);
+    const user = await findUserById(userId);
+    if (!user) {
+      throw new AppError('Could not create the account', 500);
+    }
+    return toPublicUser(user);
+  } catch (err) {
+    // errors we created on purpose (like duplicate email) keep their status code
+    if (err instanceof AppError) throw err;
+    throw new Error('Signup failed', { cause: err });
   }
-  return toPublicUser(user);
 }
 
 export async function login(input: LoginInput): Promise<PublicUser> {
-  const user = await findUserByEmail(input.email);
-  const passwordMatches = await bcrypt.compare(input.password, user?.passwordHash ?? DUMMY_HASH);
+  try {
+    const user = await findUserByEmail(input.email);
+    const passwordMatches = await bcrypt.compare(input.password, user?.passwordHash ?? DUMMY_HASH);
 
-  // same message for both cases so nobody can check which emails are registered
-  if (!user || !passwordMatches) {
-    throw new AppError('Invalid email or password', 401);
+    // same message for both cases so nobody can check which emails are registered
+    if (!user || !passwordMatches) {
+      throw new AppError('Invalid email or password', 401);
+    }
+    return toPublicUser(user);
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new Error('Login failed', { cause: err });
   }
-  return toPublicUser(user);
 }
