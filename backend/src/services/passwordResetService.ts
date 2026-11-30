@@ -25,19 +25,22 @@ function escapeHtml(value: string): string {
 
 async function sendResetEmail(to: string, name: string, link: string): Promise<void> {
   const safeName = escapeHtml(name); // the name is user input, so it must not be treated as html
-  await sendMail({
-    to,
-    subject: 'Reset your Notes App password',
-    text: `Hi ${name},\n\nUse this link to set a new password. It works once and expires in ${RESET_TTL_MINUTES} minutes:\n${link}\n\nIf you didn't ask for this, you can ignore this email.`,
-    html: `<p>Hi ${safeName},</p>
+  try {
+    await sendMail({
+      to,
+      subject: 'Reset your Notes App password',
+      text: `Hi ${name},\n\nUse this link to set a new password. It works once and expires in ${RESET_TTL_MINUTES} minutes:\n${link}\n\nIf you didn't ask for this, you can ignore this email.`,
+      html: `<p>Hi ${safeName},</p>
 <p>Use the link below to set a new password. It works once and expires in ${RESET_TTL_MINUTES} minutes.</p>
 <p><a href="${link}">Reset my password</a></p>
 <p>If you didn't ask for this, you can ignore this email.</p>`,
-  });
+    });
+  } catch (err) {
+    throw new Error('Could not send the password reset email', { cause: err });
+  }
 }
 
-// always finishes the same way, whether or not the email has an account
-export async function requestPasswordReset(email: string, log: Logger): Promise<void> {
+async function processResetRequest(email: string, log: Logger): Promise<void> {
   try {
     const user = await findUserByEmail(email);
     if (!user) {
@@ -49,17 +52,20 @@ export async function requestPasswordReset(email: string, log: Logger): Promise<
     await createPasswordReset(user.id, hashToken(token), RESET_TTL_MINUTES);
 
     const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173';
-    const link = `${clientUrl}/reset-password?token=${token}`;
-
-    // not awaited on purpose: waiting for the mail server would make this request slower only
-    // when the account exists, and that difference would reveal which emails are registered
-    sendResetEmail(user.email, user.name, link).catch((err: unknown) => {
-      log.error({ err, userId: user.id }, 'Could not send password reset email');
-    });
-    log.info({ userId: user.id }, 'Password reset email queued');
+    await sendResetEmail(user.email, user.name, `${clientUrl}/reset-password?token=${token}`);
+    log.info({ userId: user.id }, 'Password reset email sent');
   } catch (err) {
     throw new Error('Password reset request failed', { cause: err });
   }
+}
+
+// starts the reset in the background and returns straight away. everything that depends on
+// whether the account exists (db lookup, saving the token, sending the email, and any error)
+// happens after we've replied, so the reply is identical in message, status and timing
+export function requestPasswordReset(email: string, log: Logger): void {
+  processResetRequest(email, log).catch((err: unknown) => {
+    log.error({ err }, 'Password reset request failed');
+  });
 }
 
 export async function resetPassword(token: string, newPassword: string): Promise<number> {

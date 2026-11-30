@@ -3,18 +3,14 @@ import { requestPasswordReset, resetPassword } from '../services/passwordResetSe
 import { clearAuthCookie } from './authController';
 import type { ForgotPasswordInput, ResetPasswordInput } from '../validators/passwordResetSchemas';
 
-export async function forgotPasswordHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const { email } = req.body as ForgotPasswordInput;
-    await requestPasswordReset(email, req.log);
-    // same reply whether or not the account exists
-    res.json({
-      success: true,
-      message: 'If an account exists for that email, we have sent a link to reset the password',
-    });
-  } catch (err) {
-    next(err);
-  }
+export function forgotPasswordHandler(req: Request, res: Response): void {
+  const { email } = req.body as ForgotPasswordInput;
+  // runs in the background, so we reply the same way whether or not the account exists
+  requestPasswordReset(email, req.log);
+  res.json({
+    success: true,
+    message: 'If an account exists for that email, we have sent a link to reset the password',
+  });
 }
 
 export async function resetPasswordHandler(req: Request, res: Response, next: NextFunction): Promise<void> {

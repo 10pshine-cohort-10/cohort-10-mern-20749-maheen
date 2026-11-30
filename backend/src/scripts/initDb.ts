@@ -17,14 +17,18 @@ const addedColumns = [
 
 async function addMissingColumns(connection: Connection): Promise<void> {
   for (const { table, column, sql } of addedColumns) {
-    const [rows] = await connection.query<RowDataPacket[]>(
-      `SELECT 1 FROM information_schema.COLUMNS
-       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
-      [table, column]
-    );
-    if (rows.length === 0) {
-      await connection.query(sql);
-      logger.info(`Added column ${table}.${column}`);
+    try {
+      const [rows] = await connection.query<RowDataPacket[]>(
+        `SELECT 1 FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+        [table, column]
+      );
+      if (rows.length === 0) {
+        await connection.query(sql);
+        logger.info(`Added column ${table}.${column}`);
+      }
+    } catch (err) {
+      throw new Error(`Failed to add column ${table}.${column}`, { cause: err });
     }
   }
 }
