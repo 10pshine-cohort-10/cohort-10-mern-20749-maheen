@@ -38,9 +38,13 @@ export async function loginHandler(req: Request, res: Response, next: NextFuncti
   }
 }
 
-export function logoutHandler(req: Request, res: Response): void {
-  // clearCookie needs the same options the cookie was set with, otherwise the browser keeps it
+// clearCookie needs the same options the cookie was set with, otherwise the browser keeps it
+export function clearAuthCookie(res: Response): void {
   res.clearCookie(AUTH_COOKIE, cookieOptions);
+}
+
+export function logoutHandler(req: Request, res: Response): void {
+  clearAuthCookie(res);
   req.log.info('User logged out');
   res.json({ success: true, message: 'Logged out' });
 }

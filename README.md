@@ -33,3 +33,11 @@ Login state is kept in an httpOnly `token` cookie (JWT, valid for 1 day).
 | POST | /api/auth/login | `{ email, password }` | Rate limited to 10 tries / 15 min |
 | POST | /api/auth/logout | | Clears the cookie |
 | GET | /api/auth/me | | Needs login, returns the current user |
+| POST | /api/auth/forgot-password | `{ email }` | Emails a reset link (valid 30 min, one use). Same reply whether or not the email exists |
+| POST | /api/auth/reset-password | `{ token, password }` | Sets the new password and logs out every existing session |
+
+### Password reset emails
+
+Without `SMTP_HOST` in `.env` (and `NODE_ENV=development`) the reset email is printed in the
+server terminal so you can copy the link. To send real emails, fill in the `SMTP_*` values
+(for Gmail: `smtp.gmail.com`, port `587`, your address and an App Password).
