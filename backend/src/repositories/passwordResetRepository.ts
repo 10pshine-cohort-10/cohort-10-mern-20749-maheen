@@ -10,8 +10,13 @@ interface ResetRow extends RowDataPacket {
 // using the same order everywhere means two transactions can't end up waiting on each other
 
 async function lockUser(connection: PoolConnection, userId: number): Promise<void> {
-  // FOR UPDATE holds this row until commit, so other reset work for the same user waits its turn
-  await connection.execute('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
+  try {
+    // FOR UPDATE holds this row until commit, so other reset work for the same user waits its turn
+    await connection.execute('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
+  } catch (err) {
+    // rollback and release stay in the callers, which own the transaction
+    throw new Error(`Failed to lock user ${userId} for password reset`, { cause: err });
+  }
 }
 
 // saves a new reset request. any older unused links for this user stop working,
