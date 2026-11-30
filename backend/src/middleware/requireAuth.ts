@@ -12,12 +12,18 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
       throw new AppError('Please log in to continue', 401);
     }
 
-    const userId = verifyToken(token);
+    const { userId, issuedAt } = verifyToken(token);
 
     // the account could have been deleted after the token was issued
     const user = await findUserById(userId);
     if (!user) {
       throw new AppError('Please log in to continue', 401);
+    }
+
+    // after a password reset, tokens from before the reset stop working (logs out other devices).
+    // both values are in whole seconds, so a login in the same second as the reset still works
+    if (user.passwordChangedAt && issuedAt < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+      throw new AppError('Your password was changed, please log in again', 401);
     }
 
     req.user = toPublicUser(user);
