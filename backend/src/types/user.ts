@@ -4,6 +4,7 @@ export interface UserRecord {
   name: string;
   email: string;
   passwordHash: string;
+  passwordChangedAt: Date | null;
   createdAt: Date;
 }
 

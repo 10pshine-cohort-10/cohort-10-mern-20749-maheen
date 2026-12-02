@@ -20,8 +20,13 @@ export function signToken(userId: number): string {
   });
 }
 
-// returns the user id from a valid token, otherwise throws a 401
-export function verifyToken(token: string): number {
+export interface VerifiedToken {
+  userId: number;
+  issuedAt: number; // unix time in seconds
+}
+
+// returns who the token belongs to and when it was made, otherwise throws a 401
+export function verifyToken(token: string): VerifiedToken {
   let payload: string | jwt.JwtPayload;
   try {
     // pin the algorithm so a token signed some other way is rejected
@@ -30,9 +35,13 @@ export function verifyToken(token: string): number {
     throw new AppError('Your session has expired, please log in again', 401);
   }
 
-  const userId = typeof payload === 'string' ? NaN : Number(payload.sub);
-  if (!Number.isInteger(userId) || userId <= 0) {
+  if (typeof payload === 'string') {
     throw new AppError('Your session has expired, please log in again', 401);
   }
-  return userId;
+  const userId = Number(payload.sub);
+  const issuedAt = payload.iat;
+  if (!Number.isInteger(userId) || userId <= 0 || typeof issuedAt !== 'number') {
+    throw new AppError('Your session has expired, please log in again', 401);
+  }
+  return { userId, issuedAt };
 }

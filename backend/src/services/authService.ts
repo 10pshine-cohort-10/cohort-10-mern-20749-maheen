@@ -4,7 +4,7 @@ import { AppError } from '../utils/AppError';
 import { toPublicUser, type PublicUser } from '../types/user';
 import type { LoginInput, SignupInput } from '../validators/authSchemas';
 
-const SALT_ROUNDS = 12;
+export const SALT_ROUNDS = 12;
 
 // compared against when the email doesn't exist, so a login takes about the same time either way.
 // otherwise response time would tell an attacker which emails have accounts

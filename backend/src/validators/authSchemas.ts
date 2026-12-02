@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const email = z
+export const email = z
   .string({ error: 'Email is required' })
   .trim()
   .toLowerCase()
@@ -8,7 +8,7 @@ const email = z
   .pipe(z.email({ error: 'Please enter a valid email' }));
 
 // bcrypt only looks at the first 72 bytes, so longer passwords would be silently cut
-const password = z
+export const password = z
   .string({ error: 'Password is required' })
   .min(8, 'Password must be at least 8 characters')
   .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Password is too long');
