@@ -32,8 +32,38 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-export async function pingDatabase(): Promise<void> {
+// the ping currently running, so health checks that arrive at the same time share it
+let inFlightPing: Promise<void> | null = null;
+// true while a probe is still queued for a pool connection, even after it timed out
+let probeWaitingForConnection = false;
+
+export function pingDatabase(): Promise<void> {
+  if (!inFlightPing) {
+    inFlightPing = runPing().finally(() => {
+      inFlightPing = null;
+    });
+  }
+  return inFlightPing;
+}
+
+async function runPing(): Promise<void> {
+  // if an earlier probe is still stuck in the pool queue, the pool is full. answer right away
+  // instead of adding another request to the queue on every health check
+  if (probeWaitingForConnection) {
+    throw new Error('Database pool is busy, an earlier ping is still waiting for a connection');
+  }
+
+  probeWaitingForConnection = true;
   const pending = pool.getConnection();
+  pending.then(
+    () => {
+      probeWaitingForConnection = false;
+    },
+    () => {
+      probeWaitingForConnection = false;
+    }
+  );
+
   let connection: PoolConnection;
 
   try {
