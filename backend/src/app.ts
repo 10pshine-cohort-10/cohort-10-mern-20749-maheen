@@ -9,6 +9,7 @@ import type { LevelWithSilent, SerializedRequest, SerializedResponse } from 'pin
 import { logger } from './config/logger';
 import { healthRouter } from './routes/healthRoutes';
 import { authRouter } from './routes/authRoutes';
+import { noteRouter } from './routes/noteRoutes';
 import { notFound } from './middleware/notFound';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -44,6 +45,7 @@ app.use(cookieParser());
 
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/notes', noteRouter);
 
 // these two must come last
 app.use(notFound);

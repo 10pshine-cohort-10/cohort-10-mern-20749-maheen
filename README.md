@@ -41,3 +41,16 @@ Login state is kept in an httpOnly `token` cookie (JWT, valid for 1 day).
 Without `SMTP_HOST` in `.env` (and `NODE_ENV=development`) the reset email is printed in the
 server terminal so you can copy the link. To send real emails, fill in the `SMTP_*` values
 (for Gmail: `smtp.gmail.com`, port `587`, your address and an App Password).
+
+### Notes API
+
+All routes need you to be logged in. You only ever see and change your own notes;
+someone else's note id returns 404, the same as a note that doesn't exist.
+
+| Method | Route | Body | Notes |
+|---|---|---|---|
+| GET | /api/notes?search=&page=&limit= | | Newest first. `search` looks in title and content, `limit` max 100 (default 20) |
+| GET | /api/notes/:id | | One note |
+| POST | /api/notes | `{ title, content }` | `content` is html from the editor, unsafe tags/attributes are removed |
+| PUT | /api/notes/:id | `{ title, content }` | Replaces title and content |
+| DELETE | /api/notes/:id | | 204 on success |
