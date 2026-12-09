@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS notes (
   content MEDIUMTEXT NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  -- dashboard query: a user's notes, newest first
+  -- dashboard query: a user's notes, most recently updated first
   KEY idx_notes_user_updated (user_id, updated_at),
   CONSTRAINT fk_notes_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
