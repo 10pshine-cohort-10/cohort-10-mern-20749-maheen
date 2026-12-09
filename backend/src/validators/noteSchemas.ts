@@ -1,0 +1,25 @@
+import { z } from 'zod';
+
+export const noteBodySchema = z.object({
+  title: z
+    .string({ error: 'Title is required' })
+    .trim()
+    .min(1, 'Title is required')
+    .max(200, 'Title must be 200 characters or less'),
+  // html from the editor. an empty note is allowed
+  content: z
+    .string({ error: 'Content must be text' })
+    .max(100_000, 'Note is too long'),
+});
+
+// query strings are always text, so numbers are converted with coerce
+export const listNotesQuerySchema = z.object({
+  search: z.string().trim().max(100, 'Search is too long').optional(),
+  page: z.coerce.number().int().min(1, 'Page must be 1 or more').default(1),
+  limit: z.coerce.number().int().min(1).max(100, 'Limit must be 100 or less').default(20),
+});
+
+export const noteIdSchema = z.coerce.number().int().positive();
+
+export type NoteBody = z.infer<typeof noteBodySchema>;
+export type ListNotesQuery = z.infer<typeof listNotesQuerySchema>;
