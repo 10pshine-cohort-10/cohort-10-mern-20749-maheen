@@ -10,6 +10,7 @@ import { app } from '../src/app';
 import { pool } from '../src/config/db';
 import type { MailMessage } from '../src/services/mailer';
 import { fakeDb, userRow, type FakeDb } from './helpers/fakes';
+import type { ErrorResponse, MessageResponse } from './helpers/responses';
 
 interface FakeConnection {
   execute: SinonStub;
@@ -97,7 +98,7 @@ describe('password reset api', () => {
       await sleep(20);
 
       expect(unknown.status).to.equal(known.status);
-      expect(unknown.body).to.deep.equal(known.body);
+      expect(unknown.body as MessageResponse).to.deep.equal(known.body as MessageResponse);
       expect(sendMail.calledOnce).to.equal(true);
     });
 
@@ -151,7 +152,7 @@ describe('password reset api', () => {
       const res = await request(app).post('/api/auth/reset-password').send({ token, password });
 
       expect(res.status).to.equal(400);
-      expect(res.body.message).to.equal('This reset link is invalid or has expired');
+      expect((res.body as ErrorResponse).message).to.equal('This reset link is invalid or has expired');
       expect(connection.release.calledOnce).to.equal(true);
     });
 
