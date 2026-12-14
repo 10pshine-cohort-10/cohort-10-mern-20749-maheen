@@ -63,3 +63,8 @@ email server are faked, so you don't need MySQL or a `.env` file to run them.
     cd backend
     npm test
     npm run test:coverage     # also writes coverage/lcov.info
+
+There is also a small set that runs the notes API against the real MySQL database from `.env`
+(run `npm run db:init` first). It creates its own two users and deletes them at the end.
+
+    npm run test:integration
