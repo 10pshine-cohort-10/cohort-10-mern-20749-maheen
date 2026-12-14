@@ -3,6 +3,7 @@ import sinon from 'sinon';
 import request from 'supertest';
 import { app } from '../src/app';
 import { fakeDb, loginCookie, noteRow, userRow, type FakeDb } from './helpers/fakes';
+import type { ErrorResponse, NoteListResponse, NoteResponse } from './helpers/responses';
 
 describe('notes api', () => {
   const userId = 1;
@@ -40,9 +41,9 @@ describe('notes api', () => {
       const res = await request(app).get('/api/notes').set('Cookie', cookie);
 
       expect(res.status).to.equal(200);
-      expect(res.body.notes).to.have.length(1);
-      expect(res.body.notes[0]).to.include({ id: 7, title: 'Shopping', content: '<p>Milk</p>' });
-      expect(res.body.pagination).to.deep.equal({ page: 1, limit: 20, total: 1 });
+      expect((res.body as NoteListResponse).notes).to.have.length(1);
+      expect((res.body as NoteListResponse).notes[0]).to.include({ id: 7, title: 'Shopping', content: '<p>Milk</p>' });
+      expect((res.body as NoteListResponse).pagination).to.deep.equal({ page: 1, limit: 20, total: 1 });
 
       const [countCall, listCall] = db.query.getCalls();
       expect(countCall?.args[0]).to.match(/WHERE user_id = \?/);
@@ -56,7 +57,7 @@ describe('notes api', () => {
 
       const res = await request(app).get('/api/notes?page=3&limit=5').set('Cookie', cookie);
 
-      expect(res.body.pagination).to.deep.equal({ page: 3, limit: 5, total: 12 });
+      expect((res.body as NoteListResponse).pagination).to.deep.equal({ page: 3, limit: 5, total: 12 });
       expect(db.query.secondCall.args[1]).to.deep.equal([userId, 5, 10]);
     });
 
@@ -74,7 +75,7 @@ describe('notes api', () => {
       const res = await request(app).get('/api/notes?limit=500').set('Cookie', cookie);
 
       expect(res.status).to.equal(400);
-      expect(res.body.message).to.equal('Limit must be 100 or less');
+      expect((res.body as ErrorResponse).message).to.equal('Limit must be 100 or less');
       expect(db.query.called).to.equal(false);
     });
   });
@@ -88,7 +89,7 @@ describe('notes api', () => {
       const res = await request(app).get('/api/notes/7').set('Cookie', cookie);
 
       expect(res.status).to.equal(200);
-      expect(res.body.note.title).to.equal('Shopping');
+      expect((res.body as NoteResponse).note.title).to.equal('Shopping');
     });
 
     it("returns 404 for a missing note or someone else's", async () => {
@@ -97,7 +98,7 @@ describe('notes api', () => {
       const res = await request(app).get('/api/notes/8').set('Cookie', cookie);
 
       expect(res.status).to.equal(404);
-      expect(res.body.message).to.equal('Note not found');
+      expect((res.body as ErrorResponse).message).to.equal('Note not found');
     });
 
     it('returns 404 when the id is not a number', async () => {
@@ -118,7 +119,7 @@ describe('notes api', () => {
         .send({ title: ' Shopping ', content: '<p>Milk</p><script>steal()</script>', user_id: 99 });
 
       expect(res.status).to.equal(201);
-      expect(res.body.note.id).to.equal(7);
+      expect((res.body as NoteResponse).note.id).to.equal(7);
       expect(insert.firstCall.args[1]).to.deep.equal([userId, 'Shopping', '<p>Milk</p>']);
     });
 
@@ -126,7 +127,7 @@ describe('notes api', () => {
       const res = await request(app).post('/api/notes').set('Cookie', cookie).send({ content: '<p>Milk</p>' });
 
       expect(res.status).to.equal(400);
-      expect(res.body.message).to.equal('Title is required');
+      expect((res.body as ErrorResponse).message).to.equal('Title is required');
     });
 
     it('returns 500 with a general message when saving fails', async () => {
@@ -135,7 +136,7 @@ describe('notes api', () => {
       const res = await request(app).post('/api/notes').set('Cookie', cookie).send({ title: 'a', content: '' });
 
       expect(res.status).to.equal(500);
-      expect(res.body.message).to.equal('Something went wrong, please try again later');
+      expect((res.body as ErrorResponse).message).to.equal('Something went wrong, please try again later');
     });
   });
 
@@ -154,7 +155,7 @@ describe('notes api', () => {
         .send({ title: 'New title', content: '<p onclick="steal()">Eggs</p>' });
 
       expect(res.status).to.equal(200);
-      expect(res.body.note.title).to.equal('New title');
+      expect((res.body as NoteResponse).note.title).to.equal('New title');
       expect(update.firstCall.args[1]).to.deep.equal(['New title', '<p>Eggs</p>', 7, userId]);
     });
 

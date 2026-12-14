@@ -4,13 +4,14 @@ import sinon from 'sinon';
 import request from 'supertest';
 import { app } from '../src/app';
 import { pool } from '../src/config/db';
+import type { ErrorResponse, HealthResponse } from './helpers/responses';
 
 describe('app', () => {
   it('returns 404 as json for an unknown route, without repeating the query string', async () => {
     const res = await request(app).get('/api/nothing?token=secret');
 
     expect(res.status).to.equal(404);
-    expect(res.body).to.deep.equal({ success: false, message: 'Route not found: GET /api/nothing' });
+    expect(res.body as ErrorResponse).to.deep.equal({ success: false, message: 'Route not found: GET /api/nothing' });
   });
 
   it('returns 400 for broken json, without repeating what was sent', async () => {
@@ -20,7 +21,7 @@ describe('app', () => {
       .send('{"password": "my-secret"');
 
     expect(res.status).to.equal(400);
-    expect(res.body.message).to.equal('Malformed JSON in request body');
+    expect((res.body as ErrorResponse).message).to.equal('Malformed JSON in request body');
   });
 
   it('lets only our frontend read responses with cookies', async () => {
@@ -39,7 +40,7 @@ describe('GET /api/health', () => {
     const res = await request(app).get('/api/health');
 
     expect(res.status).to.equal(200);
-    expect(res.body).to.include({ status: 'ok', database: 'up' });
+    expect(res.body as HealthResponse).to.include({ status: 'ok', database: 'up' });
     expect(connection.release.calledOnce).to.equal(true);
   });
 
@@ -49,7 +50,7 @@ describe('GET /api/health', () => {
     const res = await request(app).get('/api/health');
 
     expect(res.status).to.equal(503);
-    expect(res.body).to.include({ status: 'degraded', database: 'down' });
+    expect(res.body as HealthResponse).to.include({ status: 'degraded', database: 'down' });
   });
 
   it('throws away a connection that fails the ping', async () => {

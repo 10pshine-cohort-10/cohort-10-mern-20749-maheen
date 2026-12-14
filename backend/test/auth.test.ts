@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { app } from '../src/app';
 import { fakeDb, loginCookie, PASSWORD, userRow, type FakeDb } from './helpers/fakes';
+import type { ErrorResponse, UserResponse } from './helpers/responses';
 
 describe('auth api', () => {
   let db: FakeDb;
@@ -22,7 +23,7 @@ describe('auth api', () => {
       const res = await request(app).post('/api/auth/signup').send(body);
 
       expect(res.status).to.equal(201);
-      expect(res.body.user).to.deep.equal({
+      expect((res.body as UserResponse).user).to.deep.equal({
         id: 1,
         name: 'Ayesha',
         email: 'ayesha@example.test',
@@ -49,14 +50,14 @@ describe('auth api', () => {
       const res = await request(app).post('/api/auth/signup').send(body);
 
       expect(res.status).to.equal(409);
-      expect(res.body.message).to.equal('An account with this email already exists');
+      expect((res.body as ErrorResponse).message).to.equal('An account with this email already exists');
     });
 
     it('returns 400 for invalid input without touching the database', async () => {
       const res = await request(app).post('/api/auth/signup').send({ ...body, password: 'short' });
 
       expect(res.status).to.equal(400);
-      expect(res.body.message).to.match(/at least 8 characters/);
+      expect((res.body as ErrorResponse).message).to.match(/at least 8 characters/);
       expect(db.execute.called).to.equal(false);
     });
   });
@@ -70,7 +71,7 @@ describe('auth api', () => {
         .send({ email: ' AYESHA@example.test', password: PASSWORD });
 
       expect(res.status).to.equal(200);
-      expect(res.body.user.id).to.equal(1);
+      expect((res.body as UserResponse).user.id).to.equal(1);
       expect(res.headers['set-cookie']?.[0]).to.match(/^token=.+/);
       expect(db.execute.firstCall.args[1]).to.deep.equal(['ayesha@example.test']);
     });
@@ -88,7 +89,7 @@ describe('auth api', () => {
 
       expect(wrongPassword.status).to.equal(401);
       expect(unknownEmail.status).to.equal(401);
-      expect(wrongPassword.body).to.deep.equal(unknownEmail.body);
+      expect(wrongPassword.body as ErrorResponse).to.deep.equal(unknownEmail.body as ErrorResponse);
       expect(wrongPassword.headers['set-cookie']).to.equal(undefined);
     });
 
@@ -100,7 +101,7 @@ describe('auth api', () => {
         .send({ email: 'ayesha@example.test', password: PASSWORD });
 
       expect(res.status).to.equal(500);
-      expect(res.body.message).to.equal('Something went wrong, please try again later');
+      expect((res.body as ErrorResponse).message).to.equal('Something went wrong, please try again later');
     });
   });
 
@@ -120,8 +121,8 @@ describe('auth api', () => {
       const res = await request(app).get('/api/auth/me').set('Cookie', loginCookie(1));
 
       expect(res.status).to.equal(200);
-      expect(res.body.user.email).to.equal('ayesha@example.test');
-      expect(res.body.user).to.not.have.any.keys('passwordHash', 'password_hash');
+      expect((res.body as UserResponse).user.email).to.equal('ayesha@example.test');
+      expect((res.body as UserResponse).user).to.not.have.any.keys('passwordHash', 'password_hash');
     });
 
     it('returns 401 without a cookie or with a fake one', async () => {
@@ -155,7 +156,7 @@ describe('auth api', () => {
       const after = await request(app).get('/api/auth/me').set('Cookie', cookieIssuedAt(resetSeconds + 1));
 
       expect(before.status).to.equal(401);
-      expect(before.body.message).to.match(/password was changed/);
+      expect((before.body as ErrorResponse).message).to.match(/password was changed/);
       expect(after.status).to.equal(200);
     });
   });
