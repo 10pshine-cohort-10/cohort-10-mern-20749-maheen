@@ -49,7 +49,7 @@ someone else's note id returns 404, the same as a note that doesn't exist.
 
 | Method | Route | Body | Notes |
 |---|---|---|---|
-| GET | /api/notes?search=&page=&limit= | | Most recently updated first (editing a note moves it to the top). `search` looks in title and content, `limit` max 100 (default 20) |
+| GET | /api/notes | | Sorted by `updated_at` (latest first), then by id (higher first) for notes updated in the same second. Optional query: `search` (title and content), `page` (default 1), `limit` (default 20, max 100), e.g. `/api/notes?search=shop&page=1&limit=20` |
 | GET | /api/notes/:id | | One note |
 | POST | /api/notes | `{ title, content }` | `content` is html from the editor, unsafe tags/attributes are removed |
 | PUT | /api/notes/:id | `{ title, content }` | Replaces title and content |

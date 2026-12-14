@@ -12,11 +12,29 @@ export const noteBodySchema = z.object({
     .max(100_000, 'Note is too long'),
 });
 
+// "?page=" sends an empty string. treat it as if the param wasn't sent, so the default is used
+const emptyToUndefined = (value: unknown): unknown => (value === '' ? undefined : value);
+
 // query strings are always text, so numbers are converted with coerce
 export const listNotesQuerySchema = z.object({
   search: z.string().trim().max(100, 'Search is too long').optional(),
-  page: z.coerce.number().int().min(1, 'Page must be 1 or more').default(1),
-  limit: z.coerce.number().int().min(1).max(100, 'Limit must be 100 or less').default(20),
+  page: z.preprocess(
+    emptyToUndefined,
+    z.coerce
+      .number({ error: 'Page must be a number' })
+      .int()
+      .min(1, 'Page must be 1 or more')
+      .default(1)
+  ),
+  limit: z.preprocess(
+    emptyToUndefined,
+    z.coerce
+      .number({ error: 'Limit must be a number' })
+      .int()
+      .min(1, 'Limit must be 1 or more')
+      .max(100, 'Limit must be 100 or less')
+      .default(20)
+  ),
 });
 
 export const noteIdSchema = z.coerce.number().int().positive();
