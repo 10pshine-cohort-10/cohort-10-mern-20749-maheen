@@ -9,6 +9,8 @@ export class ApiError extends Error {
   }
 }
 
+const UNREACHABLE = "Can't reach the server. Check your connection and try again.";
+
 interface ErrorBody {
   message?: string;
 }
@@ -24,7 +26,7 @@ export async function apiRequest<T>(path: string, method: string = 'GET', body?:
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("Can't reach the server. Check your connection and try again.", 0);
+    throw new ApiError(UNREACHABLE, 0);
   }
 
   // 204 means success with nothing to read
@@ -40,7 +42,9 @@ export async function apiRequest<T>(path: string, method: string = 'GET', body?:
   }
 
   if (!res.ok) {
-    const message = (data as ErrorBody | null)?.message ?? 'Something went wrong. Please try again.';
+    // a 5xx with no message from our backend usually means the backend itself isn't answering
+    const fallback = res.status >= 500 ? UNREACHABLE : 'Something went wrong. Please try again.';
+    const message = (data as ErrorBody | null)?.message ?? fallback;
     throw new ApiError(message, res.status);
   }
   return data as T;

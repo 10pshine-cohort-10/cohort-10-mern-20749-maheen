@@ -14,7 +14,7 @@ import styles from './AuthForm.module.css';
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
-  const { logout } = useAuth();
+  const { forgetUser } = useAuth();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ password?: string; confirm?: string }>({});
@@ -35,8 +35,9 @@ export function ResetPasswordPage() {
     setSubmitting(true);
     try {
       await resetPassword(token, password);
-      // every old login stops working after a reset, this browser's too
-      await logout();
+      // the backend ends every login on a reset and clears this browser's cookie itself,
+      // so we only need to forget the user here, no second request
+      forgetUser();
       setDone(true);
     } catch (err) {
       setFormError(errorMessage(err));
