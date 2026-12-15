@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// the longest note we save. the service checks it again after cleaning the html, see noteService
+export const NOTE_CONTENT_MAX_LENGTH = 100_000;
+
 export const noteBodySchema = z.object({
   title: z
     .string({ error: 'Title is required' })
@@ -9,7 +12,7 @@ export const noteBodySchema = z.object({
   // html from the editor. an empty note is allowed
   content: z
     .string({ error: 'Content must be text' })
-    .max(100_000, 'Note is too long'),
+    .max(NOTE_CONTENT_MAX_LENGTH, 'Note is too long'),
 });
 
 // "?page=" sends an empty string. treat it as if the param wasn't sent, so the default is used

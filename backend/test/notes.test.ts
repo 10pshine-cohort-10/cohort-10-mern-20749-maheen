@@ -2,6 +2,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 import request from 'supertest';
 import { app } from '../src/app';
+import { sanitizeNoteHtml } from '../src/utils/sanitizeNoteHtml';
 import { fakeDb, loginCookie, noteRow, userRow, type FakeDb } from './helpers/fakes';
 import type { ErrorResponse, NoteListResponse, NoteResponse } from './helpers/responses';
 
@@ -130,6 +131,17 @@ describe('notes api', () => {
       expect((res.body as ErrorResponse).message).to.equal('Title is required');
     });
 
+    it('returns 400 when the cleaned html gets too long, and saves nothing', async () => {
+      // every link gets target and rel added, so this grows from 70,000 to 154,000 characters
+      const content = '<a href="https://example.com">x</a>'.repeat(2000);
+
+      const res = await request(app).post('/api/notes').set('Cookie', cookie).send({ title: 'Links', content });
+
+      expect(res.status).to.equal(400);
+      expect((res.body as ErrorResponse).message).to.equal('Note is too long');
+      expect(db.execute.calledWith(sinon.match(/^INSERT INTO notes/))).to.equal(false);
+    });
+
     it('returns 500 with a general message when saving fails', async () => {
       db.execute.withArgs(sinon.match(/^INSERT INTO notes/)).rejects(new Error('disk full'));
 
@@ -157,6 +169,18 @@ describe('notes api', () => {
       expect(res.status).to.equal(200);
       expect((res.body as NoteResponse).note.title).to.equal('New title');
       expect(update.firstCall.args[1]).to.deep.equal(['New title', '<p>Eggs</p>', 7, userId]);
+    });
+
+    it('accepts a saved note sent back unchanged', async () => {
+      // what the api returned for a long note with many links, already cleaned once
+      const saved = sanitizeNoteHtml('<a href="https://example.com">x</a>'.repeat(1200));
+      const update = db.execute.withArgs(updateSql).resolves([{ affectedRows: 1 }, []]);
+      db.execute.withArgs(sinon.match(/FROM notes WHERE id/), [7, userId]).resolves([[noteRow()], []]);
+
+      const res = await request(app).put('/api/notes/7').set('Cookie', cookie).send({ title: 'Links', content: saved });
+
+      expect(res.status).to.equal(200);
+      expect(update.firstCall.args[1]).to.deep.equal(['Links', saved, 7, userId]);
     });
 
     it("returns 404 for a missing note or someone else's", async () => {
