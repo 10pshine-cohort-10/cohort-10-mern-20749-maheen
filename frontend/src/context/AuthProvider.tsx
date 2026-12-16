@@ -54,25 +54,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      signedIn(await authApi.login(email, password));
-    },
+    (email: string, password: string) => authApi.login(email, password).then(signedIn),
     [signedIn]
   );
 
   const signup = useCallback(
-    async (name: string, email: string, password: string) => {
-      signedIn(await authApi.signup(name, email, password));
-    },
+    (name: string, email: string, password: string) => authApi.signup(name, email, password).then(signedIn),
     [signedIn]
   );
 
   // only forget the user once the backend has really cleared the cookie.
   // if the request fails the error goes back to the page, so it can say so
-  const logout = useCallback(async () => {
-    await authApi.logout();
-    signedIn(null);
-  }, [signedIn]);
+  const logout = useCallback(() => authApi.logout().then(() => signedIn(null)), [signedIn]);
 
   const forgetUser = useCallback(() => signedIn(null), [signedIn]);
 
