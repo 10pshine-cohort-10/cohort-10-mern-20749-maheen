@@ -1,0 +1,5 @@
+{
+  "require": ["tsx", "./test/integration/setup.ts"],
+  "spec": ["test/integration/**/*.integration.ts"],
+  "timeout": 20000
+}

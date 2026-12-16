@@ -54,3 +54,17 @@ someone else's note id returns 404, the same as a note that doesn't exist.
 | POST | /api/notes | `{ title, content }` | `content` is html from the editor, unsafe tags/attributes are removed |
 | PUT | /api/notes/:id | `{ title, content }` | Replaces title and content |
 | DELETE | /api/notes/:id | | 204 on success |
+
+### Tests
+
+Mocha and Chai, with Supertest for the API routes and Sinon for the fakes. The database and the
+email server are faked, so you don't need MySQL or a `.env` file to run them.
+
+    cd backend
+    npm test
+    npm run test:coverage     # also writes coverage/lcov.info
+
+There is also a small set that runs the notes API against the real MySQL database from `.env`
+(run `npm run db:init` first). It creates its own two users and deletes them at the end.
+
+    npm run test:integration
