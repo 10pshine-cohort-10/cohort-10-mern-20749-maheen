@@ -42,16 +42,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
     void checkSession();
   }, [checkSession]);
 
-  const retry = useCallback(() => {
-    setStatus('checking');
-    void checkSession();
-  }, [checkSession]);
-
   const signedIn = useCallback((next: User | null) => {
     version.current++;
     setUser(next);
     setStatus('ready');
   }, []);
+
+  // another tab can log out or log in as someone else, and the cookie is shared between tabs.
+  // so when the user comes back to this tab, check that it still shows the right account
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    function checkAccount(): void {
+      const mine = version.current;
+      authApi.getCurrentUser().then(
+        (current) => {
+          if (mine === version.current && current.id !== userId) signedIn(current);
+        },
+        (err: unknown) => {
+          const loggedOut = err instanceof ApiError && err.status === 401;
+          if (mine === version.current && loggedOut) signedIn(null);
+        }
+      );
+    }
+    if (userId === null) return;
+    window.addEventListener('focus', checkAccount);
+    return () => window.removeEventListener('focus', checkAccount);
+  }, [userId, signedIn]);
+
+  const retry = useCallback(() => {
+    setStatus('checking');
+    void checkSession();
+  }, [checkSession]);
 
   const login = useCallback(
     (email: string, password: string) => authApi.login(email, password).then(signedIn),
