@@ -40,6 +40,7 @@ export function NotesPage() {
   const [openKey, setOpenKey] = useState(0);
   const [newId, setNewId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
   const [statuses, setStatuses] = useState<Record<number, SaveStatus>>({});
@@ -165,6 +166,7 @@ export function NotesPage() {
         selectedId={selectedId}
         search={search}
         creating={creating}
+        loggingOut={loggingOut}
         createError={createError}
         saveFailed={failedElsewhere}
         onSearchChange={handleSearch}
@@ -172,9 +174,11 @@ export function NotesPage() {
         onRetry={retryList}
         onShowMore={() => setPages((count) => count + 1)}
         onSaveAll={drafts.finishAll}
+        onLoggingOut={setLoggingOut}
       />
 
-      <main className={styles.main}>
+      {/* no typing while logging out, that text could not be saved anymore */}
+      <main className={styles.main} inert={loggingOut}>
         {current?.note ? (
           <NoteEditor
             key={current.id}

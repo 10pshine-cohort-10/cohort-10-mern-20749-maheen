@@ -16,6 +16,7 @@ interface NotesSidebarProps {
   selectedId: number | null;
   search: string;
   creating: boolean;
+  loggingOut: boolean;
   createError: string | null;
   // a note that isn't open anymore couldn't be saved
   saveFailed: boolean;
@@ -25,6 +26,7 @@ interface NotesSidebarProps {
   onShowMore: () => void;
   // gives back false if something couldn't be saved
   onSaveAll: () => Promise<boolean>;
+  onLoggingOut: (value: boolean) => void;
 }
 
 export function NotesSidebar({
@@ -35,6 +37,7 @@ export function NotesSidebar({
   selectedId,
   search,
   creating,
+  loggingOut,
   createError,
   saveFailed,
   onSearchChange,
@@ -42,6 +45,7 @@ export function NotesSidebar({
   onRetry,
   onShowMore,
   onSaveAll,
+  onLoggingOut,
 }: NotesSidebarProps) {
   return (
     <aside className={styles.sidebar}>
@@ -51,7 +55,7 @@ export function NotesSidebar({
           type="button"
           className={styles.new}
           onClick={onCreate}
-          disabled={creating}
+          disabled={creating || loggingOut}
           aria-label="New note"
           title="New note"
         >
@@ -114,7 +118,7 @@ export function NotesSidebar({
         )}
       </div>
 
-      <AccountFooter onSaveAll={onSaveAll} />
+      <AccountFooter loggingOut={loggingOut} onSaveAll={onSaveAll} onLoggingOut={onLoggingOut} />
     </aside>
   );
 }
@@ -137,25 +141,26 @@ function NoteRow({ note, selected }: { note: Note; selected: boolean }) {
   );
 }
 
-function AccountFooter({ onSaveAll }: { onSaveAll: () => Promise<boolean> }) {
+type AccountFooterProps = Pick<NotesSidebarProps, 'loggingOut' | 'onSaveAll' | 'onLoggingOut'>;
+
+function AccountFooter({ loggingOut, onSaveAll, onLoggingOut }: AccountFooterProps) {
   const { user, logout } = useAuth();
-  const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unsaved, setUnsaved] = useState(false);
 
   function leave(): void {
-    setLoggingOut(true);
+    onLoggingOut(true);
     setUnsaved(false);
     logout().catch((err: unknown) => {
       // still logged in, so stay and say why
       setError(`Couldn't log out. ${errorMessage(err)}`);
-      setLoggingOut(false);
+      onLoggingOut(false);
     });
   }
 
   // notes can only be saved while logged in, so save what is left first
   function handleLogout(): void {
-    setLoggingOut(true);
+    onLoggingOut(true);
     setError(null);
     setUnsaved(false);
     void onSaveAll().then((allSaved) => {
@@ -163,7 +168,7 @@ function AccountFooter({ onSaveAll }: { onSaveAll: () => Promise<boolean> }) {
         leave();
       } else {
         setUnsaved(true);
-        setLoggingOut(false);
+        onLoggingOut(false);
       }
     });
   }
