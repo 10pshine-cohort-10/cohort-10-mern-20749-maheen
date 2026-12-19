@@ -3,8 +3,8 @@ import { GuestOnly } from './components/GuestOnly';
 import { RequireAuth } from './components/RequireAuth';
 import { AuthProvider } from './context/AuthProvider';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { NotesPage } from './pages/NotesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SignupPage } from './pages/SignupPage';
@@ -14,7 +14,8 @@ export function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
+          <Route path="/" element={<RequireAuth><NotesPage /></RequireAuth>} />
+          <Route path="/notes/:noteId" element={<RequireAuth><NotesPage /></RequireAuth>} />
           <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
           <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
