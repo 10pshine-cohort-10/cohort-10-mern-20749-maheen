@@ -27,6 +27,7 @@ export function SignupPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    setFormError(null);
     const errors: SignupErrors = {
       name: name.trim() ? undefined : 'Enter your name',
       email: emailError(email) ?? undefined,
@@ -35,7 +36,6 @@ export function SignupPage() {
     setFieldErrors(errors);
     if (errors.name || errors.email || errors.password) return;
 
-    setFormError(null);
     setSubmitting(true);
     try {
       await signup(name.trim(), email.trim(), password);
@@ -60,6 +60,7 @@ export function SignupPage() {
         {formError && <Alert tone="error">{formError}</Alert>}
         <TextField
           label="Name"
+          required
           autoComplete="name"
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -68,6 +69,7 @@ export function SignupPage() {
         />
         <TextField
           label="Email"
+          required
           type="email"
           autoComplete="email"
           placeholder="name@example.com"
@@ -77,6 +79,7 @@ export function SignupPage() {
         />
         <TextField
           label="Password"
+          required
           type="password"
           autoComplete="new-password"
           value={password}

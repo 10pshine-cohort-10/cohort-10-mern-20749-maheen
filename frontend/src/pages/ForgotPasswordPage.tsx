@@ -18,11 +18,11 @@ export function ForgotPasswordPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    setFormError(null);
     const error = emailError(email);
     setFieldError(error);
     if (error) return;
 
-    setFormError(null);
     setSubmitting(true);
     try {
       setSentMessage(await requestPasswordReset(email.trim()));
@@ -46,6 +46,7 @@ export function ForgotPasswordPage() {
           {formError && <Alert tone="error">{formError}</Alert>}
           <TextField
             label="Email"
+            required
             type="email"
             autoComplete="email"
             placeholder="name@example.com"

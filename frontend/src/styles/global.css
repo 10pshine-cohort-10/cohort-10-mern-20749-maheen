@@ -4,14 +4,14 @@
   --surface: #ffffff;
   --ink: #1d1d1f;
   --ink-soft: #6e6e73;
-  --ink-faint: #a1a1a6;
+  --ink-faint: #6e6e73;
   --line: #e3e3e8;
   --accent: #1652c8;
   --accent-hover: #1246ad;
   --accent-soft: #e7eefb;
   --danger: #d70015;
   --danger-soft: #fdecee;
-  --success: #248a3d;
+  --success: #1d7432;
   --success-soft: #e9f6ec;
 
   --radius-sm: 10px;
