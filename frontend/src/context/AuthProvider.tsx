@@ -53,7 +53,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const userId = user?.id ?? null;
   useEffect(() => {
     function checkAccount(): void {
-      const mine = version.current;
+      const mine = ++version.current;
       authApi.getCurrentUser().then(
         (current) => {
           if (mine === version.current && current.id !== userId) signedIn(current);

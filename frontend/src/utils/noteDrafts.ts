@@ -26,7 +26,7 @@ export type NoteDrafts = ReturnType<typeof createNoteDrafts>;
 // editor, so the text is still here if a save fails after the user opened another note
 export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
   const drafts = new Map<number, Draft>();
-  const deleting = new Set<number>();
+  const deleting = new Map<number, Promise<void>>();
 
   function schedule(id: number): void {
     const draft = drafts.get(id);
@@ -92,14 +92,21 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
   }
 
   function finishAll(): Promise<boolean> {
-    return Promise.all([...drafts.keys()].map(finish)).then((left) => left.every((note) => note === null));
+    return Promise.all([...drafts.keys()].map(finish)).then((left) => {
+      if (left.some((note) => note !== null)) return false;
+      // another note may have been edited while these were saving
+      return drafts.size === 0 || finishAll();
+    });
   }
 
   function remove(id: number): Promise<void> {
-    deleting.add(id);
+    // already being deleted, so wait for that one instead of sending a second request
+    const pending = deleting.get(id);
+    if (pending) return pending;
+
     // wait for a save that is already running, so its answer can't bring the note back
     const running = drafts.get(id)?.running ?? Promise.resolve();
-    return running
+    const removal = running
       .then(() => deleteNote(id))
       .catch((err: unknown) => {
         // already deleted somewhere else, that's what we wanted anyway
@@ -116,6 +123,8 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
         // still here means the delete failed, so the unsaved text has to be saved after all
         if (drafts.get(id)?.dirty) schedule(id);
       });
+    deleting.set(id, removal);
+    return removal;
   }
 
   return { change, finish, finishAll, remove, hasUnsaved: () => drafts.size > 0 };
