@@ -10,11 +10,25 @@ interface NoteListResponse {
   pagination: { page: number; limit: number; total: number };
 }
 
-// the backend sends the latest edited notes first
-export function listNotes(search: string): Promise<Note[]> {
-  const params = new URLSearchParams({ limit: '100' });
+export interface NoteList {
+  notes: Note[];
+  total: number;
+}
+
+function listPage(search: string, page: number): Promise<NoteListResponse> {
+  const params = new URLSearchParams({ page: String(page), limit: '100' });
   if (search) params.set('search', search);
-  return apiRequest<NoteListResponse>(`/notes?${params.toString()}`).then((data) => data.notes);
+  return apiRequest<NoteListResponse>(`/notes?${params.toString()}`);
+}
+
+// loads the first `pages` pages together, latest edited notes first
+export function listNotes(search: string, pages: number): Promise<NoteList> {
+  const requests = Array.from({ length: pages }, (_, index) => listPage(search, index + 1));
+  return Promise.all(requests).then((results) => {
+    // a note can move to another page between two requests, the map keeps it only once
+    const byId = new Map(results.flatMap((result) => result.notes).map((note) => [note.id, note]));
+    return { notes: [...byId.values()], total: results[0].pagination.total };
+  });
 }
 
 export function getNote(id: number): Promise<Note> {

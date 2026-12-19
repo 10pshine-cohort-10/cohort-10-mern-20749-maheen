@@ -10,26 +10,38 @@ import styles from './NotesSidebar.module.css';
 
 interface NotesSidebarProps {
   notes: Note[];
+  hasMore: boolean;
   loading: boolean;
   loadError: string | null;
   selectedId: number | null;
   search: string;
   creating: boolean;
+  createError: string | null;
+  // a note that isn't open anymore couldn't be saved
+  saveFailed: boolean;
   onSearchChange: (value: string) => void;
   onCreate: () => void;
   onRetry: () => void;
+  onShowMore: () => void;
+  // gives back false if something couldn't be saved
+  onSaveAll: () => Promise<boolean>;
 }
 
 export function NotesSidebar({
   notes,
+  hasMore,
   loading,
   loadError,
   selectedId,
   search,
   creating,
+  createError,
+  saveFailed,
   onSearchChange,
   onCreate,
   onRetry,
+  onShowMore,
+  onSaveAll,
 }: NotesSidebarProps) {
   return (
     <aside className={styles.sidebar}>
@@ -58,6 +70,20 @@ export function NotesSidebar({
         />
       </label>
 
+      {createError && (
+        <p className={styles.notice} role="alert">
+          {createError}
+        </p>
+      )}
+      {saveFailed && (
+        <p className={styles.notice} role="alert">
+          Some changes couldn't be saved.{' '}
+          <button type="button" className={styles.link} onClick={() => void onSaveAll()}>
+            Retry
+          </button>
+        </p>
+      )}
+
       <div className={styles.list}>
         {loadError ? (
           <div className={styles.message}>
@@ -71,17 +97,24 @@ export function NotesSidebar({
         ) : notes.length === 0 ? (
           <p className={styles.message}>{search.trim() ? `No notes match “${search.trim()}”.` : 'No notes yet.'}</p>
         ) : (
-          <ul className={styles.items}>
-            {notes.map((note) => (
-              <li key={note.id}>
-                <NoteRow note={note} selected={note.id === selectedId} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className={styles.items}>
+              {notes.map((note) => (
+                <li key={note.id}>
+                  <NoteRow note={note} selected={note.id === selectedId} />
+                </li>
+              ))}
+            </ul>
+            {hasMore && (
+              <button type="button" className={styles.more} onClick={onShowMore}>
+                Show older notes
+              </button>
+            )}
+          </>
         )}
       </div>
 
-      <AccountFooter />
+      <AccountFooter onSaveAll={onSaveAll} />
     </aside>
   );
 }
@@ -104,18 +137,34 @@ function NoteRow({ note, selected }: { note: Note; selected: boolean }) {
   );
 }
 
-function AccountFooter() {
+function AccountFooter({ onSaveAll }: { onSaveAll: () => Promise<boolean> }) {
   const { user, logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
 
-  function handleLogout(): void {
+  function leave(): void {
     setLoggingOut(true);
-    setError(null);
+    setUnsaved(false);
     logout().catch((err: unknown) => {
       // still logged in, so stay and say why
       setError(`Couldn't log out. ${errorMessage(err)}`);
       setLoggingOut(false);
+    });
+  }
+
+  // notes can only be saved while logged in, so save what is left first
+  function handleLogout(): void {
+    setLoggingOut(true);
+    setError(null);
+    setUnsaved(false);
+    void onSaveAll().then((allSaved) => {
+      if (allSaved) {
+        leave();
+      } else {
+        setUnsaved(true);
+        setLoggingOut(false);
+      }
     });
   }
 
@@ -124,6 +173,14 @@ function AccountFooter() {
       {error && (
         <p className={styles.footerError} role="alert">
           {error}
+        </p>
+      )}
+      {unsaved && (
+        <p className={styles.footerError} role="alert">
+          Your last changes aren't saved yet.{' '}
+          <button type="button" className={styles.link} onClick={leave}>
+            Log out anyway
+          </button>
         </p>
       )}
       <div className={styles.account}>

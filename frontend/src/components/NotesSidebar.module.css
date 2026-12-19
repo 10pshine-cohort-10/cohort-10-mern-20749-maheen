@@ -146,8 +146,38 @@
   text-align: center;
 }
 
-.link {
+.notice {
+  margin: 0 16px 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.8125rem;
+}
+
+.more {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.more:hover {
+  background: rgb(118 118 128 / 10%);
+}
+
+.message .link {
   margin-top: 6px;
+}
+
+.link {
   padding: 0;
   border: 0;
   background: none;

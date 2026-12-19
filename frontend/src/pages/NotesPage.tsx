@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { createNote, deleteNote, getNote, listNotes } from '../api/notes';
+import { ApiError } from '../api/client';
+import { createNote, getNote, listNotes } from '../api/notes';
 import { Button } from '../components/Button';
-import { NoteEditor, UNTITLED } from '../components/NoteEditor';
+import { NoteEditor } from '../components/NoteEditor';
 import { NotesSidebar } from '../components/NotesSidebar';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type { Note } from '../types/note';
 import { errorMessage } from '../utils/errorMessage';
+import { createNoteDrafts, UNTITLED, type SaveStatus } from '../utils/noteDrafts';
 import styles from './NotesPage.module.css';
 
-// the note that was opened from the address bar, for when it isn't in the list (for example while searching)
+// what came back for the open note. it is always loaded fresh, the copy in the list can be old
 interface OpenedNote {
   id: number;
   note?: Note;
+  missing?: boolean;
   error?: string;
 }
 
@@ -25,6 +28,8 @@ export function NotesPage() {
   const selectedId = noteId && Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
 
   const [notes, setNotes] = useState<Note[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -32,16 +37,36 @@ export function NotesPage() {
   const query = useDebouncedValue(search.trim(), 300);
 
   const [opened, setOpened] = useState<OpenedNote | null>(null);
+  const [openKey, setOpenKey] = useState(0);
   const [newId, setNewId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
+  const [statuses, setStatuses] = useState<Record<number, SaveStatus>>({});
+  const [drafts] = useState(() =>
+    createNoteDrafts({
+      onStatus: (id, status) => setStatuses((all) => ({ ...all, [id]: status })),
+      onSaved: (saved) => {
+        setOpened((open) => (open?.id === saved.id ? { id: saved.id, note: saved } : open));
+        refreshList();
+      },
+    })
+  );
+  const selectedRef = useRef(selectedId);
+
+  // asks for the list again. this also drops a list request that is still on its way,
+  // so an old answer can't overwrite a change
+  function refreshList(): void {
+    setReloadKey((key) => key + 1);
+  }
+
   useEffect(() => {
     let active = true;
-    listNotes(query).then(
+    listNotes(query, pages).then(
       (list) => {
         if (!active) return;
-        setNotes(list);
+        setNotes(list.notes);
+        setTotal(list.total);
         setLoadError(null);
         setLoading(false);
       },
@@ -54,38 +79,59 @@ export function NotesPage() {
     return () => {
       active = false;
     };
-  }, [query, reloadKey]);
+  }, [query, pages, reloadKey]);
 
-  // load the open note on its own too, so a link to a note works even if the list doesn't have it
   useEffect(() => {
+    selectedRef.current = selectedId;
     if (selectedId === null) return;
     let active = true;
-    getNote(selectedId).then(
-      (note) => active && setOpened({ id: selectedId, note }),
-      (err: unknown) => active && setOpened({ id: selectedId, error: errorMessage(err) })
-    );
+    // if this note still has unsaved text, save that first. if it can't be saved, show that text
+    drafts
+      .finish(selectedId)
+      .then((unsaved) => unsaved ?? getNote(selectedId))
+      .then(
+        (note) => active && setOpened({ id: selectedId, note }),
+        (err: unknown) => {
+          if (!active) return;
+          const missing = err instanceof ApiError && err.status === 404;
+          setOpened({ id: selectedId, missing, error: errorMessage(err) });
+        }
+      );
     return () => {
       active = false;
+      // leaving the note saves what is left right away
+      void drafts.finish(selectedId);
+      setOpened((open) => (open?.id === selectedId ? null : open));
     };
-  }, [selectedId]);
+  }, [selectedId, openKey, drafts]);
 
-  const fromList = notes.find((note) => note.id === selectedId);
-  const fromUrl = opened?.id === selectedId ? opened : null;
-  const current = fromList ?? fromUrl?.note ?? null;
+  // closing the tab with unsaved changes asks first
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent): void {
+      if (drafts.hasUnsaved()) event.preventDefault();
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [drafts]);
 
-  // a saved note moves to the top, the list is sorted by last edit
-  const handleSaved = useCallback((saved: Note) => {
-    setNotes((list) => [saved, ...list.filter((note) => note.id !== saved.id)]);
-    setOpened((open) => (open?.id === saved.id ? { id: saved.id, note: saved } : open));
-  }, []);
+  const current = opened?.id === selectedId ? opened : null;
+  // notes that failed to save after the user moved on to another one
+  const failedElsewhere = Object.entries(statuses).some(
+    ([id, status]) => status === 'error' && Number(id) !== selectedId
+  );
+
+  function handleSearch(value: string): void {
+    setSearch(value);
+    setPages(1);
+  }
 
   function handleCreate(): void {
     setCreating(true);
     setCreateError(null);
     createNote({ title: UNTITLED, content: '' })
       .then((note) => {
-        setSearch('');
-        setNotes((list) => [note, ...list]);
+        handleSearch('');
+        refreshList();
         setOpened({ id: note.id, note });
         setNewId(note.id);
         navigate(`/notes/${note.id}`);
@@ -95,55 +141,64 @@ export function NotesPage() {
   }
 
   function handleDelete(id: number): Promise<void> {
-    return deleteNote(id).then(() => {
+    return drafts.remove(id).then(() => {
       setNotes((list) => list.filter((note) => note.id !== id));
-      navigate('/', { replace: true });
+      refreshList();
+      // the user may have opened another note in the meantime
+      if (selectedRef.current === id) navigate('/', { replace: true });
     });
   }
 
   function retryList(): void {
     setLoadError(null);
     setLoading(true);
-    setReloadKey((key) => key + 1);
+    refreshList();
   }
 
   return (
     <div className={styles.layout} data-view={selectedId === null ? 'list' : 'note'}>
       <NotesSidebar
         notes={notes}
+        hasMore={notes.length < total}
         loading={loading}
         loadError={loadError}
         selectedId={selectedId}
         search={search}
         creating={creating}
-        onSearchChange={setSearch}
+        createError={createError}
+        saveFailed={failedElsewhere}
+        onSearchChange={handleSearch}
         onCreate={handleCreate}
         onRetry={retryList}
+        onShowMore={() => setPages((count) => count + 1)}
+        onSaveAll={drafts.finishAll}
       />
 
       <main className={styles.main}>
-        {createError && (
-          <p className={styles.toast} role="alert">
-            {createError}
-          </p>
-        )}
-
-        {current ? (
+        {current?.note ? (
           <NoteEditor
             key={current.id}
-            note={current}
+            note={current.note}
+            status={statuses[current.id] ?? 'saved'}
             isNew={current.id === newId}
-            onSaved={handleSaved}
+            onChange={drafts.change}
+            onRetry={() => void drafts.finish(current.id)}
             onDelete={() => handleDelete(current.id)}
             onBack={() => navigate('/')}
           />
-        ) : selectedId !== null && fromUrl?.error ? (
+        ) : current?.missing ? (
           <div className={styles.empty}>
             <h2>This note isn't here</h2>
             <p>It may have been deleted.</p>
             <Button variant="secondary" onClick={() => navigate('/')}>
               Back to notes
             </Button>
+          </div>
+        ) : current ? (
+          <div className={styles.empty}>
+            <h2>Couldn't open this note</h2>
+            <p>{current.error}</p>
+            <Button onClick={() => setOpenKey((key) => key + 1)}>Try again</Button>
           </div>
         ) : selectedId !== null ? (
           <p className={styles.loading}>Opening note…</p>
