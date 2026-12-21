@@ -93,22 +93,25 @@ export async function createNote(userId: number, title: string, content: string)
   }
 }
 
-// returns false when the note doesn't exist, belongs to someone else, or (when `version` is given)
-// was saved by someone else since that version
+// gives back the new version, or null when the note doesn't exist, belongs to someone else, or
+// (when `version` is given) was saved by someone else since that version
 export async function updateNote(
   userId: number,
   noteId: number,
   title: string,
   content: string,
   version?: number
-): Promise<boolean> {
+): Promise<number | null> {
   try {
-    const sql = 'UPDATE notes SET title = ?, content = ?, version = version + 1 WHERE id = ? AND user_id = ?';
+    // LAST_INSERT_ID(x) makes mysql send the new version back with the result, so it is the version
+    // of this save even if another one lands right after it
+    const sql =
+      'UPDATE notes SET title = ?, content = ?, version = LAST_INSERT_ID(version + 1) WHERE id = ? AND user_id = ?';
     const [result] = await pool.execute<ResultSetHeader>(
       version === undefined ? sql : `${sql} AND version = ?`,
       version === undefined ? [title, content, noteId, userId] : [title, content, noteId, userId, version]
     );
-    return result.affectedRows > 0;
+    return result.affectedRows > 0 ? result.insertId : null;
   } catch (err) {
     throw new Error('Failed to update note', { cause: err });
   }

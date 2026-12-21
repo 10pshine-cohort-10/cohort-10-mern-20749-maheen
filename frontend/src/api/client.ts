@@ -56,10 +56,12 @@ export async function apiRequest<T>(path: string, method: string = 'GET', body?:
   }
 
   let data: unknown = null;
+  let readable = true;
   try {
     data = await res.json();
   } catch {
     // not json, for example when the backend isn't running and the dev server answers instead
+    readable = false;
   }
 
   if (!res.ok) {
@@ -68,5 +70,7 @@ export async function apiRequest<T>(path: string, method: string = 'GET', body?:
     const message = (data as ErrorBody | null)?.message ?? fallback;
     throw new ApiError(message, res.status);
   }
+  // a success we can't read is no use to the caller, so it counts as an error too
+  if (!readable) throw new ApiError('The server sent an answer that could not be read. Please try again.', res.status);
   return data as T;
 }

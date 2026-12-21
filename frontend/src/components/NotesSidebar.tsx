@@ -23,6 +23,8 @@ interface NotesSidebarProps {
   createError: string | null;
   // a note that isn't open anymore couldn't be saved
   saveFailed: boolean;
+  // a note that isn't open anymore was changed in another tab before it could be saved
+  saveConflict?: boolean;
   onSearchChange: (value: string) => void;
   onCreate: () => void;
   onRetry: () => void;
@@ -46,6 +48,7 @@ export function NotesSidebar({
   loggingOut,
   createError,
   saveFailed,
+  saveConflict = false,
   onSearchChange,
   onCreate,
   onRetry,
@@ -98,6 +101,11 @@ export function NotesSidebar({
       {createError && (
         <p className={styles.notice} role="alert">
           {createError}
+        </p>
+      )}
+      {saveConflict && (
+        <p className={styles.notice} role="alert">
+          A note was changed in another tab before your edit was saved. Open it to choose which one to keep.
         </p>
       )}
       {saveFailed && (
