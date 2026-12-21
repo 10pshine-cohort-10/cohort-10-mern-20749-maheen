@@ -9,6 +9,14 @@ export class ApiError extends Error {
   }
 }
 
+// the user this tab shows. sent with every request, so the backend can refuse it when another tab
+// has logged in as someone else in the meantime (the login cookie is shared by all tabs)
+let shownUserId: number | null = null;
+
+export function setShownUser(id: number | null): void {
+  shownUserId = id;
+}
+
 const UNREACHABLE = "Can't reach the server. Check your connection and try again.";
 
 interface ErrorBody {
@@ -16,13 +24,18 @@ interface ErrorBody {
 }
 
 // every request to the backend goes through here. credentials: 'include' sends the login cookie
-export async function apiRequest<T>(path: string, method: string = 'GET', body?: unknown): Promise<T> {
+// anyUser: for asking who is logged in, where a different account is the answer and not an error
+export async function apiRequest<T>(path: string, method: string = 'GET', body?: unknown, anyUser = false): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (shownUserId !== null && !anyUser) headers['X-User-Id'] = String(shownUserId);
+
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
       method,
       credentials: 'include',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

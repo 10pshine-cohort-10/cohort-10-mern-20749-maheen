@@ -7,7 +7,7 @@ jest.mock('../api/notes');
 const updateMock = jest.mocked(updateNote);
 const deleteMock = jest.mocked(deleteNote);
 
-const note: Note = { id: 7, title: 'Plan', content: '<p>old</p>', createdAt: '', updatedAt: '' };
+const note: Note = { id: 7, title: 'Plan', content: '<p>old</p>', version: 1, createdAt: '', updatedAt: '' };
 
 function setup() {
   const onStatus = jest.fn();
@@ -39,7 +39,7 @@ describe('createNoteDrafts', () => {
 
     await jest.advanceTimersByTimeAsync(1);
     expect(updateMock).toHaveBeenCalledTimes(1);
-    expect(updateMock).toHaveBeenCalledWith(7, { title: 'Plan', content: '<p>newer</p>' });
+    expect(updateMock).toHaveBeenCalledWith(7, { title: 'Plan', content: '<p>newer</p>', version: 1 });
     expect(onSaved).toHaveBeenCalled();
     expect(drafts.hasUnsaved()).toBe(false);
   });
@@ -50,7 +50,7 @@ describe('createNoteDrafts', () => {
 
     drafts.change({ ...note, title: '   ' });
     await drafts.finish(7);
-    expect(updateMock).toHaveBeenCalledWith(7, { title: 'Untitled', content: '<p>old</p>' });
+    expect(updateMock).toHaveBeenCalledWith(7, { title: 'Untitled', content: '<p>old</p>', version: 1 });
   });
 
   it('keeps the text when saving fails, and saves it on retry', async () => {
@@ -63,7 +63,7 @@ describe('createNoteDrafts', () => {
     expect(drafts.hasUnsaved()).toBe(true);
 
     await expect(drafts.finish(7)).resolves.toBeNull();
-    expect(updateMock).toHaveBeenLastCalledWith(7, { title: 'Plan', content: '<p>keep me</p>' });
+    expect(updateMock).toHaveBeenLastCalledWith(7, { title: 'Plan', content: '<p>keep me</p>', version: 1 });
     expect(onStatus).toHaveBeenLastCalledWith(7, 'saved');
   });
 
@@ -83,7 +83,7 @@ describe('createNoteDrafts', () => {
     finishFirst(note);
     await expect(done).resolves.toBeNull();
     expect(updateMock).toHaveBeenCalledTimes(2);
-    expect(updateMock).toHaveBeenLastCalledWith(7, { title: 'Plan', content: '<p>two</p>' });
+    expect(updateMock).toHaveBeenLastCalledWith(7, { title: 'Plan', content: '<p>two</p>', version: 1 });
   });
 
   it('logout check: tells when something could not be saved', async () => {
@@ -102,7 +102,7 @@ describe('createNoteDrafts', () => {
     drafts.change({ ...note, content: '<p>still here</p>' });
     await expect(drafts.remove(7)).rejects.toThrow('Note not found');
     await jest.advanceTimersByTimeAsync(800);
-    expect(updateMock).toHaveBeenCalledWith(7, { title: 'Plan', content: '<p>still here</p>' });
+    expect(updateMock).toHaveBeenCalledWith(7, { title: 'Plan', content: '<p>still here</p>', version: 1 });
   });
 
   it('sends only one delete when delete is pressed twice', async () => {
@@ -112,5 +112,37 @@ describe('createNoteDrafts', () => {
     await Promise.all([drafts.remove(7), drafts.remove(7)]);
     expect(deleteMock).toHaveBeenCalledTimes(1);
     expect(drafts.hasUnsaved()).toBe(false);
+  });
+});
+
+describe('createNoteDrafts conflicts', () => {
+  beforeEach(() => {
+    updateMock.mockReset();
+  });
+
+  it('sends the version the edit started from, then the saved one', async () => {
+    updateMock.mockImplementation((_id, body) => Promise.resolve({ ...note, ...body, version: 2 }));
+    const { drafts } = setup();
+
+    drafts.change({ ...note, content: '<p>a</p>' });
+    await drafts.finish(7);
+    drafts.change({ ...note, content: '<p>b</p>' });
+    await drafts.finish(7);
+
+    expect(updateMock.mock.calls.map((call) => call[1].version)).toEqual([1, 2]);
+  });
+
+  it('stops and asks when another tab saved first, and can save over it', async () => {
+    updateMock
+      .mockRejectedValueOnce(new ApiError('This note was changed in another tab or device. Reload it.', 409))
+      .mockResolvedValue(note);
+    const { drafts, onStatus } = setup();
+
+    drafts.change({ ...note, content: '<p>mine</p>' });
+    await expect(drafts.finish(7)).resolves.not.toBeNull();
+    expect(onStatus).toHaveBeenLastCalledWith(7, 'conflict');
+
+    await expect(drafts.keepMine(7)).resolves.toBeNull();
+    expect(updateMock).toHaveBeenLastCalledWith(7, { title: 'Plan', content: '<p>mine</p>', version: undefined });
   });
 });

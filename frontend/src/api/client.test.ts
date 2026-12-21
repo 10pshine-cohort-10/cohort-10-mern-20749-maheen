@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from './client';
+import { ApiError, apiRequest, setShownUser } from './client';
 
 // jsdom has no Response, so this is a small one with only what apiRequest reads
 function reply(status: number, body?: unknown) {
@@ -50,5 +50,21 @@ describe('apiRequest', () => {
   it('treats a 5xx without a message as the server being down', async () => {
     fetchMock.mockResolvedValue(reply(502));
     await expect(apiRequest('/notes')).rejects.toThrow(/Can't reach the server/);
+  });
+});
+
+describe('the shown user header', () => {
+  afterEach(() => setShownUser(null));
+
+  it('tells the backend which account the tab shows, except when asking who is logged in', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(reply(200, {}));
+    globalThis.fetch = fetchMock;
+    setShownUser(4);
+
+    await apiRequest('/notes');
+    await apiRequest('/auth/me', 'GET', undefined, true);
+
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({ 'X-User-Id': '4' });
+    expect(fetchMock.mock.calls[1][1].headers).toEqual({});
   });
 });

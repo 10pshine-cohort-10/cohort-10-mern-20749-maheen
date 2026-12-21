@@ -181,12 +181,17 @@ export function NotesPage() {
       <main className={styles.main} inert={loggingOut}>
         {current?.note ? (
           <NoteEditor
-            key={current.id}
+            key={`${current.id}-${openKey}`}
             note={current.note}
             status={statuses[current.id] ?? 'saved'}
             isNew={current.id === newId}
             onChange={drafts.change}
             onRetry={() => void drafts.finish(current.id)}
+            onKeepMine={() => void drafts.keepMine(current.id)}
+            onReload={() => {
+              drafts.discard(current.id);
+              setOpenKey((key) => key + 1);
+            }}
             onDelete={() => handleDelete(current.id)}
             onBack={() => navigate('/')}
           />

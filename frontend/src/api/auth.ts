@@ -22,7 +22,7 @@ export function logout(): Promise<void> {
 }
 
 export function getCurrentUser(): Promise<User> {
-  return apiRequest<UserResponse>('/auth/me').then((data) => data.user);
+  return apiRequest<UserResponse>('/auth/me', 'GET', undefined, true).then((data) => data.user);
 }
 
 export function requestPasswordReset(email: string): Promise<string> {

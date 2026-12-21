@@ -5,8 +5,8 @@ import type { Note } from '../types/note';
 import { NotesSidebar } from './NotesSidebar';
 
 const notes: Note[] = [
-  { id: 1, title: 'Groceries', content: '<p>milk</p><p>eggs</p>', createdAt: '', updatedAt: '2025-03-02T10:00:00Z' },
-  { id: 2, title: 'Empty one', content: '', createdAt: '', updatedAt: '2025-03-01T10:00:00Z' },
+  { id: 1, title: 'Groceries', content: '<p>milk</p><p>eggs</p>', version: 1, createdAt: '', updatedAt: '2025-03-02T10:00:00Z' },
+  { id: 2, title: 'Empty one', content: '', version: 1, createdAt: '', updatedAt: '2025-03-01T10:00:00Z' },
 ];
 
 function renderSidebar(props: Partial<Parameters<typeof NotesSidebar>[0]> = {}) {

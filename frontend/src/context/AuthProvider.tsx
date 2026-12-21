@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as authApi from '../api/auth';
-import { ApiError } from '../api/client';
+import { ApiError, setShownUser } from '../api/client';
 import type { User } from '../types/user';
 import { AuthContext, type AuthContextValue, type SessionStatus } from './authContext';
 
@@ -53,6 +53,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // another tab can log out or log in as someone else, and the cookie is shared between tabs.
   // so when the user comes back to this tab, check that it still shows the right account
   const userId = user?.id ?? null;
+  useEffect(() => {
+    setShownUser(userId);
+  }, [userId]);
   useEffect(() => {
     function checkAccount(): void {
       if (leaving.current) return;

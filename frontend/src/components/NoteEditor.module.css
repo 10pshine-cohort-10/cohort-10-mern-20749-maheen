@@ -42,6 +42,11 @@
   font-size: 0.8125rem;
 }
 
+.conflict {
+  color: var(--danger);
+  font-size: 0.8125rem;
+}
+
 .retry {
   padding: 0;
   border: 0;
