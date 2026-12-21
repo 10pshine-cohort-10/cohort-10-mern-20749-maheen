@@ -1,4 +1,5 @@
 import type { CookieOptions, NextFunction, Request, Response } from 'express';
+import { endOldSessions } from '../realtime/socket';
 import * as authService from '../services/authService';
 import { toPublicUser } from '../types/user';
 import { AppError } from '../utils/AppError';
@@ -90,6 +91,7 @@ export async function changePasswordHandler(req: Request, res: Response, next: N
     const user = await authService.changePassword(currentUserId(req), req.body as ChangePasswordInput);
     // other devices are logged out now, this browser gets a new login so it stays in
     setAuthCookie(res, user.id, user.tokenVersion);
+    endOldSessions(user.id, user.tokenVersion);
     req.log.info({ userId: user.id }, 'Password changed');
     res.json({ success: true, user: toPublicUser(user) });
   } catch (err) {

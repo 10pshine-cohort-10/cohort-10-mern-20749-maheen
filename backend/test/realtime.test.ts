@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { createServer, type Server } from 'node:http';
 import { expect } from 'chai';
 import { io as connect, type Socket } from 'socket.io-client';
-import { notifyUser, startRealtime, stopRealtime } from '../src/realtime/socket';
+import { endOldSessions, notifyUser, startRealtime, stopRealtime } from '../src/realtime/socket';
 import { fakeDb, loginCookie, userRow } from './helpers/fakes';
 
 describe('live updates', () => {
@@ -57,5 +57,17 @@ describe('live updates', () => {
     };
     editing.on('connect', ready);
     other.on('connect', ready);
+  });
+
+  it('closes live connections that use a login from before a password change', (done) => {
+    fakeDb().execute.resolves([[userRow({ id: 1, token_version: 0 })], []]);
+    const old = open(loginCookie(1, 0));
+    old.on('connect', () => {
+      old.on('disconnect', (reason) => {
+        expect(reason).to.equal('io server disconnect');
+        done();
+      });
+      endOldSessions(1, 1);
+    });
   });
 });
