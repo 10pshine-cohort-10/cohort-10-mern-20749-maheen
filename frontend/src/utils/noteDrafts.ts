@@ -13,6 +13,7 @@ interface Draft {
   dirty: boolean; // has changes that were not sent yet
   failed: boolean;
   force: boolean; // the user chose to save over the other change
+  problem?: string; // why the backend refused it, when trying again won't help
   running: Promise<void> | null; // the save request that is on its way
   timer?: number;
 }
@@ -23,6 +24,20 @@ interface NoteDraftsOptions {
 }
 
 export type NoteDrafts = ReturnType<typeof createNoteDrafts>;
+
+// text that was still unsaved when the notes page closed, for example because the login ran out.
+// kept per account, so it only comes back when the same user logs in again
+const leftOver = new Map<number, Note[]>();
+
+export function keepLeftOver(userId: number, notes: Note[]): void {
+  if (notes.length > 0) leftOver.set(userId, notes);
+}
+
+export function takeLeftOver(userId: number): Note[] {
+  const notes = leftOver.get(userId) ?? [];
+  leftOver.delete(userId);
+  return notes;
+}
 
 // holds text that isn't saved yet and does the autosave. it lives in the notes page and not in the
 // editor, so the text is still here if a save fails after the user opened another note
@@ -44,6 +59,7 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     draft.note = note;
     draft.dirty = true;
     draft.failed = false;
+    draft.problem = undefined;
     drafts.set(note.id, draft);
     versions.set(note.id, Math.max(versions.get(note.id) ?? 0, note.version));
     onStatus(note.id, 'unsaved');
@@ -83,6 +99,8 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
         draft.running = null;
         draft.dirty = true;
         draft.failed = true;
+        // a 400 (like "Note is too long") fails the same way every time, so say why
+        draft.problem = err instanceof ApiError && err.status === 400 ? err.message : undefined;
         const conflict = err instanceof ApiError && err.status === 409 && /another tab or device/.test(err.message);
         onStatus(id, conflict ? 'conflict' : 'error');
       }
@@ -148,5 +166,15 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     onStatus(id, 'saved');
   }
 
-  return { change, finish, finishAll, remove, keepMine, discard, hasUnsaved: () => drafts.size > 0 };
+  return {
+    change,
+    finish,
+    finishAll,
+    remove,
+    keepMine,
+    discard,
+    hasUnsaved: () => drafts.size > 0,
+    problemFor: (id: number) => drafts.get(id)?.problem,
+    unsavedNotes: () => [...drafts.values()].map((draft) => draft.note),
+  };
 }
