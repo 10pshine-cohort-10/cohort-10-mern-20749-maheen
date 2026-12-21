@@ -25,8 +25,12 @@ function listPage(search: string, page: number): Promise<NoteListResponse> {
 export function listNotes(search: string, pages: number): Promise<NoteList> {
   const requests = Array.from({ length: pages }, (_, index) => listPage(search, index + 1));
   return Promise.all(requests).then((results) => {
-    // a note can move to another page between two requests, the map keeps it only once
-    const byId = new Map(results.flatMap((result) => result.notes).map((note) => [note.id, note]));
+    // a note can move to another page between two requests. keep it once, the newest copy
+    const byId = new Map<number, Note>();
+    for (const note of results.flatMap((result) => result.notes)) {
+      const seen = byId.get(note.id);
+      if (!seen || Date.parse(note.updatedAt) > Date.parse(seen.updatedAt)) byId.set(note.id, note);
+    }
     return { notes: [...byId.values()], total: results[0].pagination.total };
   });
 }

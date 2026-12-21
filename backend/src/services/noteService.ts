@@ -58,8 +58,8 @@ export async function createNote(userId: number, body: NoteBody): Promise<Note> 
 export async function updateNote(userId: number, noteId: number, body: NoteBody): Promise<Note> {
   try {
     const content = cleanContent(body.content);
-    const updated = await noteRepository.updateNote(userId, noteId, body.title, content, body.version);
-    if (!updated) {
+    const version = await noteRepository.updateNote(userId, noteId, body.title, content, body.version);
+    if (version === null) {
       // the note is still there, so it was saved somewhere else after the version this edit started from
       const current = body.version === undefined ? null : await noteRepository.findNoteById(userId, noteId);
       if (current) {
@@ -69,7 +69,9 @@ export async function updateNote(userId: number, noteId: number, body: NoteBody)
     }
     const note = await noteRepository.findNoteById(userId, noteId);
     if (!note) throw notFound();
-    return note;
+    // another tab can save between the update and this read. answer with what this save wrote,
+    // so the editor never takes a version it hasn't seen
+    return { ...note, title: body.title, content, version };
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw new Error('Could not update note', { cause: err });
