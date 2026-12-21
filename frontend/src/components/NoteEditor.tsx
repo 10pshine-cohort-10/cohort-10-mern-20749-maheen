@@ -86,8 +86,16 @@ export function NoteEditor({
     const current = { title: text.current.title.trim() || UNTITLED, content: text.current.content };
     if (kind === 'md') downloadText(fileName(current.title, 'md'), noteToMarkdown(current), 'text/markdown');
     if (kind === 'txt') downloadText(fileName(current.title, 'txt'), noteToText(current), 'text/plain');
-    // the print styles hide everything but the note, and the print window can save it as a pdf
-    if (kind === 'pdf') window.print();
+    if (kind === 'pdf') saveAsPdf(current.title);
+  }
+
+  // the browser makes the pdf from the page. the styles hide everything but the note, and the
+  // page title becomes the file name, so it is set to the note title while the window is open
+  function saveAsPdf(noteTitle: string): void {
+    const pageTitle = document.title;
+    document.title = fileName(noteTitle, 'pdf').replace(/\.pdf$/, '');
+    window.addEventListener('afterprint', () => (document.title = pageTitle), { once: true });
+    window.print();
   }
 
   function handleTitleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -167,7 +175,7 @@ export function NoteEditor({
                   Plain text (.txt)
                 </button>
                 <button type="button" role="menuitem" onClick={() => exportAs('pdf')}>
-                  Print or save as PDF
+                  PDF (.pdf)
                 </button>
               </div>
             )}

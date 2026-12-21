@@ -111,7 +111,7 @@ What the app does:
 - notes show as clear round tiles. star one and it gets a color (lilac, lime or black).
   opening a note grows its tile into a popup, close it with the x or Esc
 - the sidebar can be hidden on bigger screens
-- export a note as Markdown or plain text, or print it / save it as a pdf (the download
+- export a note as Markdown, plain text or pdf (the download
   button above the note). the profile page can download every note as one Markdown file
 - a profile page (click your name in the sidebar) to change your name or password.
   changing the password logs you out on other devices, but not in this browser
