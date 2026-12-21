@@ -29,6 +29,12 @@
   margin-bottom: 8px;
 }
 
+/* a long name or email wraps instead of pushing out of the card */
+.who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .avatar {
   display: grid;
   flex: none;

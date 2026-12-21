@@ -13,10 +13,12 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useLiveNotes } from '../hooks/useLiveNotes';
 import type { Note } from '../types/note';
 import { errorMessage } from '../utils/errorMessage';
+import { createNoteDrafts, keepLeftOver, onLeftOver, takeLeftOver, UNTITLED, type SaveStatus } from '../utils/noteDrafts';
 import { noteColor, transitionName } from '../utils/noteColor';
 import { withTransition } from '../utils/viewTransition';
-import { createNoteDrafts, keepLeftOver, takeLeftOver, UNTITLED, type SaveStatus } from '../utils/noteDrafts';
 import styles from './NotesPage.module.css';
+
+const LIST_REFRESH_MS = 3000;
 
 // what came back for the open note. it is always loaded fresh, the copy in the list can be old
 interface OpenedNote {
@@ -57,15 +59,27 @@ export function NotesPage() {
   const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem('sidebar') !== 'hidden');
 
   const [statuses, setStatuses] = useState<Record<number, SaveStatus>>({});
-  const [drafts] = useState(() =>
-    createNoteDrafts({
+  const [drafts] = useState(() => {
+    // autosave can save every second, and each list refresh asks for every loaded page.
+    // so after a save the list is asked for at most once every few seconds
+    let refreshTimer: number | undefined;
+    function refreshSoon(): void {
+      if (refreshTimer !== undefined) return;
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = undefined;
+        refreshList();
+      }, LIST_REFRESH_MS);
+    }
+    return createNoteDrafts({
       onStatus: (id, status) => setStatuses((all) => ({ ...all, [id]: status })),
       onSaved: (saved) => {
         setOpened((open) => (open?.id === saved.id ? { id: saved.id, note: saved } : open));
-        refreshList();
+        // show the saved text in the list right away, and ask the server for the full list less often
+        setNotes((list) => list.map((note) => (note.id === saved.id ? saved : note)));
+        refreshSoon();
       },
-    })
-  );
+    });
+  });
   const selectedRef = useRef(selectedId);
 
   // asks for the list again. this also drops a list request that is still on its way,
@@ -73,6 +87,7 @@ export function NotesPage() {
   function refreshList(): void {
     setReloadKey((key) => key + 1);
   }
+
 
   useEffect(() => {
     let active = true;
@@ -139,8 +154,12 @@ export function NotesPage() {
   // if this page closed with text that couldn't be saved (the login ran out, or another tab
   // logged out), it comes back here after logging in again and gets saved
   useEffect(() => {
-    takeLeftOver(userId).forEach(drafts.change);
+    const restore = () => takeLeftOver(userId).forEach(drafts.change);
+    restore();
+    // the page that closed before this one may still be saving, its left over text can come later
+    const stopListening = onLeftOver(restore);
     return () => {
+      stopListening();
       void drafts.finishAll().then(() => keepLeftOver(userId, drafts.unsavedNotes()));
     };
   }, [userId, drafts]);

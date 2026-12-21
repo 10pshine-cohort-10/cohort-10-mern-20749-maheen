@@ -73,8 +73,14 @@ export async function changePassword(userId: number, input: ChangePasswordInput)
       // 400, not 401: the user is still logged in, only this form is wrong
       throw new AppError('Your current password is not right', 400);
     }
-    await updateUserPassword(userId, await bcrypt.hash(input.newPassword, SALT_ROUNDS));
-    return await loadUser(userId);
+    const passwordHash = await bcrypt.hash(input.newPassword, SALT_ROUNDS);
+    const tokenVersion = await updateUserPassword(userId, passwordHash, user.tokenVersion);
+    if (tokenVersion === null) {
+      // the password was reset or changed somewhere else after we checked it
+      throw new AppError('Your password was just changed somewhere else. Please log in again.', 401);
+    }
+    // the login cookie gets the version from this change, not whatever is in the table by now
+    return { ...user, passwordHash, tokenVersion };
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw new Error('Could not change the password', { cause: err });

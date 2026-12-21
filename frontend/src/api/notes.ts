@@ -29,7 +29,8 @@ export function listNotes(search: string, pages: number): Promise<NoteList> {
     const byId = new Map<number, Note>();
     for (const note of results.flatMap((result) => result.notes)) {
       const seen = byId.get(note.id);
-      if (!seen || Date.parse(note.updatedAt) > Date.parse(seen.updatedAt)) byId.set(note.id, note);
+      // the version goes up on every save, the time can be the same for two saves
+      if (!seen || note.version > seen.version) byId.set(note.id, note);
     }
     return { notes: [...byId.values()], total: results[0].pagination.total };
   });
