@@ -27,7 +27,7 @@ export function ProfilePage() {
           <span className={styles.avatar} aria-hidden="true">
             {user.name.charAt(0).toUpperCase()}
           </span>
-          <div>
+          <div className={styles.who}>
             <h1 className={styles.title}>{user.name}</h1>
             <p className={styles.meta}>
               {user.email} · writing here since {memberSince.format(new Date(user.createdAt))}
