@@ -12,8 +12,8 @@
   gap: 12px;
   height: 56px;
   padding: 0 20px;
-  background: rgb(255 255 255 / 78%);
-  backdrop-filter: blur(20px) saturate(1.6);
+  background: rgb(247 247 245 / 55%);
+  backdrop-filter: blur(20px) saturate(1.4);
 }
 
 /* only needed on phones, where the list and the note are separate screens */
@@ -116,9 +116,14 @@
 }
 
 .date {
-  margin-bottom: 6px;
-  color: var(--ink-faint);
-  font-size: 0.8125rem;
+  align-self: flex-start;
+  margin-bottom: 14px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .title {
@@ -127,10 +132,11 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 2.25rem;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.15;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
 }
 
 .title::placeholder {
@@ -178,8 +184,8 @@
 
 .plain:hover,
 .plain[aria-expanded='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--lime);
+  color: var(--ink);
 }
 
 .menuWrap {
@@ -214,7 +220,6 @@
 
 .menu button:hover {
   background: var(--accent-soft);
-  color: var(--accent);
 }
 
 /* printing (or saving as pdf) shows only the note itself */

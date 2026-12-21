@@ -1,27 +1,33 @@
 /* colors, sizes and the font live here, so the whole app changes from one place */
 :root {
-  --bg: #f5f5f7;
+  --bg: #f7f7f5;
   --surface: #ffffff;
-  --ink: #1d1d1f;
-  --ink-soft: #6e6e73;
-  --ink-faint: #6e6e73;
-  --line: #e3e3e8;
-  --accent: #1652c8;
-  --accent-hover: #1246ad;
-  --accent-soft: #e7eefb;
+  --glass: rgb(255 255 255 / 62%);
+  --ink: #121212;
+  --ink-soft: #64646b;
+  --ink-faint: #8a8a91;
+  --line: #e4e4e7;
+  --accent: #121212;
+  --accent-hover: #2e2e2e;
+  --accent-soft: #ece6fd;
+  --lilac: #c9b7f7;
+  --lime: #e6f47c;
+  --focus: #8b6cf0;
   --danger: #d70015;
   --danger-soft: #fdecee;
   --success: #1d7432;
   --success-soft: #e9f6ec;
 
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
 
-  --shadow-card: 0 1px 2px rgb(29 29 31 / 4%), 0 8px 24px rgb(29 29 31 / 6%);
-  --shadow-paper: 0 1px 1px rgb(29 29 31 / 5%), 0 12px 32px -8px rgb(29 29 31 / 18%);
+  --shadow-card: 0 1px 2px rgb(18 18 18 / 4%), 0 10px 30px -12px rgb(18 18 18 / 14%);
+  --shadow-paper: 0 1px 1px rgb(18 18 18 / 5%), 0 16px 40px -12px rgb(18 18 18 / 22%);
 
   --font: 'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* the big bold titles */
+  --font-display: 'Archivo', 'Geist Variable', -apple-system, 'Segoe UI', sans-serif;
 
   color: var(--ink);
   background: var(--bg);
@@ -43,6 +49,27 @@ body {
   min-height: 100vh;
 }
 
+/* soft lime and lilac light behind every screen */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  background:
+    radial-gradient(28% 32% at 88% 8%, var(--lime), transparent 70%),
+    radial-gradient(34% 38% at 8% 92%, var(--lilac), transparent 70%),
+    radial-gradient(26% 30% at 62% 70%, #efe8ff, transparent 70%),
+    radial-gradient(22% 24% at 30% 18%, #f3f8c8, transparent 70%);
+  filter: blur(48px);
+  pointer-events: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
 h1,
 h2,
 h3,
@@ -59,15 +86,19 @@ textarea {
 
 a {
   color: var(--accent);
-  text-decoration: none;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--lilac);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 a:hover {
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 
 :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--focus) 55%, transparent);
   outline-offset: 2px;
 }
 
@@ -84,6 +115,10 @@ a:hover {
 @media print {
   :root {
     background: #fff;
+  }
+
+  body::before {
+    display: none;
   }
 
   aside,

@@ -22,6 +22,7 @@ function renderSidebar(props: Partial<Parameters<typeof NotesSidebar>[0]> = {}) 
   renderWithAuth(
     <NotesSidebar
       notes={notes}
+      total={notes.length}
       hasMore={false}
       loading={false}
       loadError={null}

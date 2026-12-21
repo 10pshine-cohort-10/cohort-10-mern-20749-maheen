@@ -4,6 +4,7 @@ import { ApiError } from '../api/client';
 import { createNote, getNote, listNotes } from '../api/notes';
 import { Button } from '../components/Button';
 import { NoteEditor } from '../components/NoteEditor';
+import { NoteGrid } from '../components/NoteGrid';
 import { NotesSidebar } from '../components/NotesSidebar';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useLiveNotes } from '../hooks/useLiveNotes';
@@ -180,6 +181,7 @@ export function NotesPage() {
     <div className={styles.layout} data-view={selectedId === null ? 'list' : 'note'}>
       <NotesSidebar
         notes={notes}
+        total={total}
         hasMore={notes.length < total}
         loading={loading}
         loadError={loadError}
@@ -231,9 +233,11 @@ export function NotesPage() {
           </div>
         ) : selectedId !== null ? (
           <p className={styles.loading}>Opening note…</p>
+        ) : notes.length > 0 ? (
+          <NoteGrid notes={notes} total={total} creating={creating} onCreate={handleCreate} />
         ) : (
           <div className={styles.empty}>
-            <h2>{notes.length === 0 && !loading && !query ? 'Write your first note' : 'Pick a note to read'}</h2>
+            <h2>{!loading && !query ? 'Write your first note' : 'Pick a note to read'}</h2>
             <p>Or start a new one. Everything saves as you type.</p>
             <Button onClick={handleCreate} loading={creating}>
               New note

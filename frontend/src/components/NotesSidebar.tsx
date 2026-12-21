@@ -10,6 +10,7 @@ import styles from './NotesSidebar.module.css';
 
 interface NotesSidebarProps {
   notes: Note[];
+  total: number;
   hasMore: boolean;
   loading: boolean;
   loadError: string | null;
@@ -31,6 +32,7 @@ interface NotesSidebarProps {
 
 export function NotesSidebar({
   notes,
+  total,
   hasMore,
   loading,
   loadError,
@@ -51,6 +53,15 @@ export function NotesSidebar({
     <aside className={styles.sidebar}>
       <div className={styles.top}>
         <Logo />
+      </div>
+
+      <div className={styles.heading}>
+        <div>
+          <h1 className={styles.title}>{search.trim() ? 'Results' : 'All notes'}</h1>
+          <p className={styles.count}>
+            {loading ? '\u00a0' : `${total} ${total === 1 ? 'note' : 'notes'}`}
+          </p>
+        </div>
         <button
           type="button"
           className={styles.new}
@@ -103,9 +114,9 @@ export function NotesSidebar({
         ) : (
           <>
             <ul className={styles.items}>
-              {notes.map((note) => (
+              {notes.map((note, index) => (
                 <li key={note.id}>
-                  <NoteRow note={note} selected={note.id === selectedId} />
+                  <NoteRow note={note} number={index + 1} selected={note.id === selectedId} />
                 </li>
               ))}
             </ul>
@@ -123,7 +134,7 @@ export function NotesSidebar({
   );
 }
 
-function NoteRow({ note, selected }: { note: Note; selected: boolean }) {
+function NoteRow({ note, number, selected }: { note: Note; number: number; selected: boolean }) {
   const preview = notePreview(note.content);
 
   return (
@@ -132,6 +143,9 @@ function NoteRow({ note, selected }: { note: Note; selected: boolean }) {
       className={`${styles.row} ${selected ? styles.selected : ''}`}
       aria-current={selected ? 'page' : undefined}
     >
+      <span className={styles.rowNumber} aria-hidden="true">
+        {String(number).padStart(2, '0')}
+      </span>
       <span className={styles.rowTitle}>{note.title}</span>
       <span className={styles.rowMeta}>
         <span className={styles.rowDate}>{formatNoteDate(note.updatedAt)}</span>

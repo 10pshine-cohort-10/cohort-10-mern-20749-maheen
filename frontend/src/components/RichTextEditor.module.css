@@ -16,11 +16,10 @@
   max-width: 100%;
   padding: 4px;
   overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgb(255 255 255 / 80%);
-  box-shadow: 0 6px 20px -10px rgb(29 29 31 / 25%);
-  backdrop-filter: blur(16px) saturate(1.6);
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 10px 24px -12px rgb(18 18 18 / 60%);
   scrollbar-width: none;
 }
 
@@ -32,9 +31,9 @@
   height: 32px;
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
-  color: var(--ink-soft);
+  color: rgb(255 255 255 / 72%);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -42,13 +41,13 @@
 }
 
 .tool:hover {
-  background: var(--bg);
-  color: var(--ink);
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
 }
 
 .tool[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--lime);
+  color: var(--ink);
 }
 
 .serif {
@@ -61,7 +60,7 @@
   width: 1px;
   height: 18px;
   margin: 0 4px;
-  background: var(--line);
+  background: rgb(255 255 255 / 20%);
 }
 
 .editable {
