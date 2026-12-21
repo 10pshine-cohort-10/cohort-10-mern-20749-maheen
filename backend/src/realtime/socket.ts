@@ -45,6 +45,7 @@ export function startRealtime(server: HttpServer): void {
           return;
         }
         socket.data.userId = user.id;
+        socket.data.version = version;
         next();
       })
       .catch((err: unknown) => {
@@ -84,4 +85,16 @@ export function notifyUser(
   if (!io) return;
   const target = exceptSocket ? io.to(room(userId)).except(exceptSocket) : io.to(room(userId));
   target.emit(event, payload);
+}
+
+// after a password change or reset, live connections opened with an older login are closed.
+// otherwise a device that was logged out by the change would still get the user's notes
+export function endOldSessions(userId: number, currentVersion: number | null): void {
+  if (!io) return;
+  io.in(room(userId))
+    .fetchSockets()
+    .then((sockets) => {
+      sockets.filter((socket) => socket.data.version !== currentVersion).forEach((socket) => socket.disconnect(true));
+    })
+    .catch((err: unknown) => logger.error({ err, userId }, 'Could not close old live connections'));
 }

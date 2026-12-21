@@ -42,5 +42,6 @@ describe('fileName', () => {
 
   it('uses "note" when nothing is left', () => {
     expect(fileName('???', 'txt')).toBe('note.txt');
+    expect(fileName('Ideas...', 'md')).toBe('Ideas.md');
   });
 });
