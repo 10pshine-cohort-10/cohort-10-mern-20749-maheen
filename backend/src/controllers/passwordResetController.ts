@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { requestPasswordReset, resetPassword } from '../services/passwordResetService';
+import { endOldSessions } from '../realtime/socket';
 import { clearAuthCookie } from './authController';
 import type { ForgotPasswordInput, ResetPasswordInput } from '../validators/passwordResetSchemas';
 
@@ -19,6 +20,8 @@ export async function resetPasswordHandler(req: Request, res: Response, next: Ne
     const userId = await resetPassword(token, password);
     // the old login in this browser is no longer valid, so remove it
     clearAuthCookie(res);
+    // every login of this account is old now, live ones included
+    endOldSessions(userId, null);
     req.log.info({ userId }, 'Password reset completed');
     res.json({ success: true, message: 'Your password has been updated, please log in' });
   } catch (err) {

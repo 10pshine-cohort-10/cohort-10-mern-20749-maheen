@@ -13,6 +13,8 @@ export const noteBodySchema = z.object({
   content: z
     .string({ error: 'Content must be text' })
     .max(NOTE_CONTENT_MAX_LENGTH, 'Note is too long'),
+  // the version the edit started from. when sent, the save fails if someone saved in between
+  version: z.number({ error: 'Version must be a number' }).int().positive().optional(),
 });
 
 // "?page=" sends an empty string. treat it as if the param wasn't sent, so the default is used
