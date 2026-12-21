@@ -1,8 +1,10 @@
 import bcrypt from 'bcryptjs';
 import { expect } from 'chai';
 import jwt from 'jsonwebtoken';
+import sinon from 'sinon';
 import request from 'supertest';
 import { app } from '../src/app';
+import { verifyToken } from '../src/utils/token';
 import { fakeDb, loginCookie, PASSWORD, userRow, type FakeDb } from './helpers/fakes';
 import type { ErrorResponse, UserResponse } from './helpers/responses';
 
@@ -184,5 +186,59 @@ describe('auth api', () => {
 
       expect(String(res.headers['set-cookie'])).to.match(/token=;/);
     });
+  });
+});
+
+describe('profile', () => {
+  let db: FakeDb;
+
+  beforeEach(() => {
+    db = fakeDb();
+  });
+
+  it('changes the name', async () => {
+    db.execute.withArgs(sinon.match(/FROM users WHERE id = \?/)).resolves([[userRow({ name: 'Sara' })], []]);
+    const update = db.execute.withArgs(sinon.match(/^UPDATE users SET name/)).resolves([{ affectedRows: 1 }, []]);
+
+    const res = await request(app).patch('/api/auth/me').set('Cookie', loginCookie(1)).send({ name: '  Sara ' });
+
+    expect(res.status).to.equal(200);
+    expect(update.firstCall.args[1]).to.deep.equal(['Sara', 1]);
+    expect((res.body as { user: { name: string } }).user.name).to.equal('Sara');
+  });
+
+  it('refuses a new password when the current one is wrong', async () => {
+    db.execute.withArgs(sinon.match(/FROM users WHERE id = \?/)).resolves([[userRow()], []]);
+
+    const res = await request(app)
+      .post('/api/auth/change-password')
+      .set('Cookie', loginCookie(1))
+      .send({ currentPassword: 'not-it', newPassword: 'brand-new-pass' });
+
+    expect(res.status).to.equal(400);
+    expect((res.body as ErrorResponse).message).to.match(/current password/);
+  });
+
+  it('changes the password, ends other logins and keeps this one', async () => {
+    db.execute
+      .withArgs(sinon.match(/FROM users WHERE id = \?/))
+      .onFirstCall()
+      .resolves([[userRow()], []])
+      .onSecondCall()
+      .resolves([[userRow()], []])
+      .onThirdCall()
+      .resolves([[userRow({ token_version: 1 })], []]);
+    const update = db.execute.withArgs(sinon.match(/^UPDATE users SET password_hash/)).resolves([{ affectedRows: 1 }, []]);
+
+    const res = await request(app)
+      .post('/api/auth/change-password')
+      .set('Cookie', loginCookie(1))
+      .send({ currentPassword: PASSWORD, newPassword: 'brand-new-pass' });
+
+    expect(res.status).to.equal(200);
+    expect(update.firstCall.args[0]).to.include('token_version = token_version + 1');
+    const cookie = String(res.headers['set-cookie']);
+    const token = /token=([^;]+)/.exec(cookie)?.[1] ?? '';
+    expect(verifyToken(token).version).to.equal(1);
   });
 });

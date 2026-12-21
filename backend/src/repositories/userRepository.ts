@@ -62,3 +62,23 @@ export async function createUser(name: string, email: string, passwordHash: stri
     throw new Error('Failed to create user', { cause: err });
   }
 }
+
+export async function updateUserName(id: number, name: string): Promise<void> {
+  try {
+    await pool.execute('UPDATE users SET name = ? WHERE id = ?', [name, id]);
+  } catch (err) {
+    throw new Error('Failed to update the name', { cause: err });
+  }
+}
+
+// raises token_version too, so every login made with the old password stops working
+export async function updateUserPassword(id: number, passwordHash: string): Promise<void> {
+  try {
+    await pool.execute(
+      'UPDATE users SET password_hash = ?, password_changed_at = NOW(), token_version = token_version + 1 WHERE id = ?',
+      [passwordHash, id]
+    );
+  } catch (err) {
+    throw new Error('Failed to update the password', { cause: err });
+  }
+}
