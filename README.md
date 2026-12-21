@@ -68,3 +68,53 @@ There is also a small set that runs the notes API against the real MySQL databas
 (run `npm run db:init` first). It creates its own two users and deletes them at the end.
 
     npm run test:integration
+
+## Frontend
+
+React + TypeScript, built with Vite. In development, requests to `/api` are forwarded to the
+backend on port 5000, so start the backend first.
+
+    cd frontend
+    npm install
+    npm run dev               # http://localhost:5173
+
+Other scripts: `npm run typecheck`, `npm run lint`, `npm run build`.
+
+What the app does:
+
+- sign up, log in, forgot and reset password
+- a notes list with search, newest edit first
+- a rich text editor (bold, italic, underline, headings, lists, quotes, code, links)
+  built on the browser's own editing, so there is no editor library to install
+- notes save on their own while you type. if saving fails, the text stays and you can retry
+- on phones the list and the open note are separate screens
+
+    src/
+      api/          requests to the backend
+      context/      who is logged in, shared with the whole app
+      hooks/        useAuth
+      components/   reusable pieces (text field, button, layout)
+      pages/        one file per screen
+      styles/       colors, font and base styles
+      utils/        form checks, note text helpers and the autosave
+      test/         helpers used only by the tests
+
+### Frontend tests
+
+Jest with React Testing Library. Tests sit next to the file they test, as `*.test.ts(x)`,
+and run in jsdom, so no browser or backend is needed.
+
+    npm test
+    npm run test:coverage     # also writes coverage/lcov.info
+
+## Code quality (SonarCloud)
+
+The repo is checked by SonarCloud, the online version of SonarQube:
+https://sonarcloud.io/project/overview?id=maheheen_cohort-10-mern-20749-maheen
+
+It looks for bugs, security problems, code smells and copied code in `backend/src` and
+`frontend/src`, and the quality gate has to pass. The settings are in `sonar-project.properties`.
+Test files are counted as tests, not as app code.
+
+Coverage is written to `backend/coverage/lcov.info` and `frontend/coverage/lcov.info` by
+`npm run test:coverage` in each folder, and the properties file points SonarCloud at both.

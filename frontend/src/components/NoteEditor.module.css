@@ -1,0 +1,166 @@
+.editor {
+  min-height: 100%;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 20px;
+  background: rgb(255 255 255 / 78%);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+
+/* only needed on phones, where the list and the note are separate screens */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+  padding: 6px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.status {
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+.problem {
+  color: var(--danger);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.icon:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.cancel,
+.danger {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cancel {
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.danger {
+  border: 0;
+  background: var(--danger);
+  color: #fff;
+}
+
+.cancel:disabled,
+.danger:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 24px 120px;
+}
+
+.date {
+  margin-bottom: 6px;
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+.title {
+  width: 100%;
+  margin-bottom: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.title::placeholder {
+  color: var(--ink-faint);
+}
+
+.title:focus {
+  outline: none;
+}
+
+.error {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 760px) {
+  .back {
+    display: none;
+  }
+
+  .bar {
+    padding: 0 32px;
+  }
+
+  .page {
+    padding: 28px 48px 160px;
+  }
+}
