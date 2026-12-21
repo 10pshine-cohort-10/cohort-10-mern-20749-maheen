@@ -76,6 +76,19 @@ export async function updateNote(userId: number, noteId: number, body: NoteBody)
   }
 }
 
+export async function setStarred(userId: number, noteId: number, starred: boolean): Promise<Note> {
+  try {
+    const found = await noteRepository.setStarred(userId, noteId, starred);
+    if (!found) throw notFound();
+    const note = await noteRepository.findNoteById(userId, noteId);
+    if (!note) throw notFound();
+    return note;
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new Error('Could not star note', { cause: err });
+  }
+}
+
 export async function deleteNote(userId: number, noteId: number): Promise<void> {
   try {
     const deleted = await noteRepository.deleteNote(userId, noteId);

@@ -23,6 +23,11 @@ const addedColumns = [
     column: 'version',
     sql: 'ALTER TABLE notes ADD COLUMN version INT UNSIGNED NOT NULL DEFAULT 1 AFTER content',
   },
+  {
+    table: 'notes',
+    column: 'starred',
+    sql: 'ALTER TABLE notes ADD COLUMN starred BOOLEAN NOT NULL DEFAULT FALSE AFTER version',
+  },
 ];
 
 async function addMissingColumns(connection: Connection): Promise<void> {

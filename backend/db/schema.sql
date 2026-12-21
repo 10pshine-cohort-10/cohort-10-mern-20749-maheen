@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS notes (
   content MEDIUMTEXT NOT NULL,
   -- goes up on every save, so two tabs can't overwrite each other without knowing
   version INT UNSIGNED NOT NULL DEFAULT 1,
+  starred BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   -- dashboard query: a user's notes, most recently updated first

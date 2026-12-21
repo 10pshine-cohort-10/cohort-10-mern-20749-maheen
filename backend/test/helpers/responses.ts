@@ -20,6 +20,7 @@ export interface NoteJson {
   title: string;
   content: string;
   version: number;
+  starred: boolean;
   createdAt: string;
   updatedAt: string;
 }

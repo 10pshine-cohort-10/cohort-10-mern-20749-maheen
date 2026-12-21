@@ -7,6 +7,7 @@ interface NoteRow extends RowDataPacket {
   title: string;
   content: string;
   version: number;
+  starred: number; // mysql gives booleans back as 0 or 1
   created_at: Date;
   updated_at: Date;
 }
@@ -15,7 +16,7 @@ interface CountRow extends RowDataPacket {
   total: number;
 }
 
-const NOTE_COLUMNS = 'id, title, content, version, created_at, updated_at';
+const NOTE_COLUMNS = 'id, title, content, version, starred, created_at, updated_at';
 
 function toNote(row: NoteRow): Note {
   return {
@@ -23,6 +24,7 @@ function toNote(row: NoteRow): Note {
     title: row.title,
     content: row.content,
     version: row.version,
+    starred: Boolean(row.starred),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -109,6 +111,19 @@ export async function updateNote(
     return result.affectedRows > 0;
   } catch (err) {
     throw new Error('Failed to update note', { cause: err });
+  }
+}
+
+// a star only changes how the note looks, so it keeps the note's version and its edited time
+export async function setStarred(userId: number, noteId: number, starred: boolean): Promise<boolean> {
+  try {
+    const [result] = await pool.execute<ResultSetHeader>(
+      'UPDATE notes SET starred = ?, updated_at = updated_at WHERE id = ? AND user_id = ?',
+      [starred, noteId, userId]
+    );
+    return result.affectedRows > 0;
+  } catch (err) {
+    throw new Error('Failed to star note', { cause: err });
   }
 }
 

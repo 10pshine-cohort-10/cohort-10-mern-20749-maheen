@@ -227,6 +227,35 @@ describe('notes api', () => {
     expect((res.body as ErrorResponse).message).to.match(/someone else in another tab/);
   });
 
+  describe('PATCH /api/notes/:id/star', () => {
+    const starSql = sinon.match(/^UPDATE notes SET starred = \?, updated_at = updated_at WHERE id = \? AND user_id = \?$/);
+
+    it('stars the note without changing its version or edited time', async () => {
+      const star = db.execute.withArgs(starSql).resolves([{ affectedRows: 1 }, []]);
+      db.execute.withArgs(sinon.match(/FROM notes WHERE id/), [7, userId]).resolves([[noteRow({ starred: 1 })], []]);
+
+      const res = await request(app).patch('/api/notes/7/star').set('Cookie', cookie).send({ starred: true });
+
+      expect(res.status).to.equal(200);
+      expect((res.body as NoteResponse).note.starred).to.equal(true);
+      expect(star.firstCall.args[1]).to.deep.equal([true, 7, userId]);
+    });
+
+    it('needs true or false', async () => {
+      const res = await request(app).patch('/api/notes/7/star').set('Cookie', cookie).send({ starred: 'yes' });
+
+      expect(res.status).to.equal(400);
+    });
+
+    it("returns 404 for a missing note or someone else's", async () => {
+      db.execute.withArgs(starSql).resolves([{ affectedRows: 0 }, []]);
+
+      const res = await request(app).patch('/api/notes/8/star').set('Cookie', cookie).send({ starred: true });
+
+      expect(res.status).to.equal(404);
+    });
+  });
+
   describe('DELETE /api/notes/:id', () => {
     const deleteSql = sinon.match(/^DELETE FROM notes WHERE id = \? AND user_id = \?$/);
 
