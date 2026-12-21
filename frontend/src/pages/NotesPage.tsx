@@ -132,6 +132,10 @@ export function NotesPage() {
   const failedElsewhere = Object.entries(statuses).some(
     ([id, status]) => status === 'error' && Number(id) !== selectedId
   );
+  // a conflict can't be fixed with retry, the user has to open the note and choose
+  const conflictElsewhere = Object.entries(statuses).some(
+    ([id, status]) => status === 'conflict' && Number(id) !== selectedId
+  );
 
   function handleSearch(value: string): void {
     setSearch(value);
@@ -181,6 +185,7 @@ export function NotesPage() {
         loggingOut={loggingOut}
         createError={createError}
         saveFailed={failedElsewhere}
+        saveConflict={conflictElsewhere}
         onSearchChange={handleSearch}
         onCreate={handleCreate}
         onRetry={retryList}

@@ -48,6 +48,11 @@ describe('NotesSidebar', () => {
     expect(screen.getByText('No additional text')).toBeInTheDocument();
   });
 
+  it('tells the user to open a note that was changed in another tab', () => {
+    renderSidebar({ saveConflict: true });
+    expect(screen.getByRole('alert')).toHaveTextContent(/changed in another tab/);
+  });
+
   it('says when a search finds nothing', () => {
     renderSidebar({ notes: [], search: 'zzz' });
     expect(screen.getByText('No notes match “zzz”.')).toBeInTheDocument();

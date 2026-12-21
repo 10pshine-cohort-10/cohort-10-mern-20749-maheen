@@ -23,6 +23,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return authApi.getCurrentUser().then(
       (current) => {
         if (mine !== version.current) return;
+        // requests have to say the new account before the pages for it start loading
+        setShownUser(current.id);
         setUser(current);
         setStatus('ready');
       },
@@ -30,6 +32,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (mine !== version.current) return;
         if (err instanceof ApiError && err.status === 401) {
           // 401 means nobody is logged in
+          setShownUser(null);
           setUser(null);
           setStatus('ready');
         } else {
@@ -46,6 +49,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signedIn = useCallback((next: User | null) => {
     version.current++;
+    setShownUser(next?.id ?? null);
     setUser(next);
     setStatus('ready');
   }, []);
@@ -53,9 +57,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // another tab can log out or log in as someone else, and the cookie is shared between tabs.
   // so when the user comes back to this tab, check that it still shows the right account
   const userId = user?.id ?? null;
-  useEffect(() => {
-    setShownUser(userId);
-  }, [userId]);
   useEffect(() => {
     function checkAccount(): void {
       if (leaving.current) return;
