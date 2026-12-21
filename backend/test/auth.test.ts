@@ -225,10 +225,10 @@ describe('profile', () => {
       .onFirstCall()
       .resolves([[userRow()], []])
       .onSecondCall()
-      .resolves([[userRow()], []])
-      .onThirdCall()
-      .resolves([[userRow({ token_version: 1 })], []]);
-    const update = db.execute.withArgs(sinon.match(/^UPDATE users SET password_hash/)).resolves([{ affectedRows: 1 }, []]);
+      .resolves([[userRow()], []]);
+    const update = db.execute
+      .withArgs(sinon.match(/^UPDATE users SET password_hash/))
+      .resolves([{ affectedRows: 1, insertId: 1 }, []]);
 
     const res = await request(app)
       .post('/api/auth/change-password')
@@ -236,9 +236,23 @@ describe('profile', () => {
       .send({ currentPassword: PASSWORD, newPassword: 'brand-new-pass' });
 
     expect(res.status).to.equal(200);
-    expect(update.firstCall.args[0]).to.include('token_version = token_version + 1');
+    expect(update.firstCall.args[0]).to.include('token_version = LAST_INSERT_ID(token_version + 1)');
+    expect(update.firstCall.args[1]).to.include(0);
     const cookie = String(res.headers['set-cookie']);
     const token = /token=([^;]+)/.exec(cookie)?.[1] ?? '';
     expect(verifyToken(token).version).to.equal(1);
+  });
+
+  it("doesn't save over a password that was reset in the meantime", async () => {
+    db.execute.withArgs(sinon.match(/FROM users WHERE id = \?/)).resolves([[userRow()], []]);
+    db.execute.withArgs(sinon.match(/^UPDATE users SET password_hash/)).resolves([{ affectedRows: 0 }, []]);
+
+    const res = await request(app)
+      .post('/api/auth/change-password')
+      .set('Cookie', loginCookie(1))
+      .send({ currentPassword: PASSWORD, newPassword: 'brand-new-pass' });
+
+    expect(res.status).to.equal(401);
+    expect(String(res.headers['set-cookie'] ?? '')).to.not.match(/token=[^;]+\./);
   });
 });

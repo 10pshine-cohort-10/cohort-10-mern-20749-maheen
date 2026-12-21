@@ -71,13 +71,17 @@ export async function updateUserName(id: number, name: string): Promise<void> {
   }
 }
 
-// raises token_version too, so every login made with the old password stops working
-export async function updateUserPassword(id: number, passwordHash: string): Promise<void> {
+// raises token_version too, so every login made with the old password stops working.
+// only saves when token_version is still `fromVersion`, so a reset that happened in between isn't
+// overwritten. gives back the new version, or null when it changed
+export async function updateUserPassword(id: number, passwordHash: string, fromVersion: number): Promise<number | null> {
   try {
-    await pool.execute(
-      'UPDATE users SET password_hash = ?, password_changed_at = NOW(), token_version = token_version + 1 WHERE id = ?',
-      [passwordHash, id]
+    const [result] = await pool.execute<ResultSetHeader>(
+      'UPDATE users SET password_hash = ?, password_changed_at = NOW(), token_version = LAST_INSERT_ID(token_version + 1) ' +
+        'WHERE id = ? AND token_version = ?',
+      [passwordHash, id, fromVersion]
     );
+    return result.affectedRows > 0 ? result.insertId : null;
   } catch (err) {
     throw new Error('Failed to update the password', { cause: err });
   }
