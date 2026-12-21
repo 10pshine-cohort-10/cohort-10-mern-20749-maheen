@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import { app } from './app';
 import { logger } from './config/logger';
 import { pool, pingDatabase } from './config/db';
+import { startRealtime, stopRealtime } from './realtime/socket';
 
 const PORT: number = Number(process.env.PORT) || 5000;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -34,6 +35,7 @@ async function shutdown(reason: string, exitCode: number = 0): Promise<void> {
   forceExit.unref();
 
   try {
+    await stopRealtime();
     await closeServer();
     await pool.end();
   } catch (err) {
@@ -61,6 +63,7 @@ async function start(): Promise<void> {
     }
     logger.info(`Server running on http://localhost:${PORT}`);
   });
+  startRealtime(server);
 }
 
 process.on('SIGINT', () => void shutdown('SIGINT received'));
