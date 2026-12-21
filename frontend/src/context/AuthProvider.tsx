@@ -104,9 +104,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const forgetUser = useCallback(() => signedIn(null), [signedIn]);
 
+  const updateName = useCallback((name: string) => authApi.updateName(name).then(signedIn), [signedIn]);
+
+  const changePassword = useCallback(
+    (currentPassword: string, newPassword: string) =>
+      authApi.changePassword(currentPassword, newPassword).then(signedIn),
+    [signedIn]
+  );
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, status, retry, login, signup, logout, forgetUser }),
-    [user, status, retry, login, signup, logout, forgetUser]
+    () => ({ user, status, retry, login, signup, logout, updateName, changePassword, forgetUser }),
+    [user, status, retry, login, signup, logout, updateName, changePassword, forgetUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

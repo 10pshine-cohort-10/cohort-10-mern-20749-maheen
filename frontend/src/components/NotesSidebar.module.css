@@ -224,6 +224,14 @@
   line-height: 1.3;
 }
 
+.who:hover {
+  text-decoration: none;
+}
+
+.who:hover .name {
+  color: var(--accent);
+}
+
 .name {
   font-size: 0.875rem;
   font-weight: 600;

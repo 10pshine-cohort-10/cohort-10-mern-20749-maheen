@@ -33,6 +33,8 @@ Login state is kept in an httpOnly `token` cookie (JWT, valid for 1 day).
 | POST | /api/auth/login | `{ email, password }` | Rate limited to 10 tries / 15 min |
 | POST | /api/auth/logout | | Clears the cookie |
 | GET | /api/auth/me | | Needs login, returns the current user |
+| PATCH | /api/auth/me | `{ name }` | Needs login, changes the name |
+| POST | /api/auth/change-password | `{ currentPassword, newPassword }` | Needs login. Logs out every other session and gives this browser a new login |
 | POST | /api/auth/forgot-password | `{ email }` | Emails a reset link (valid 30 min, one use). Same reply whether or not the email exists |
 | POST | /api/auth/reset-password | `{ token, password }` | Sets the new password and logs out every existing session |
 
@@ -96,6 +98,8 @@ What the app does:
   built on the browser's own editing, so there is no editor library to install
 - notes save on their own while you type. if saving fails, the text stays and you can retry
 - on phones the list and the open note are separate screens
+- a profile page (click your name in the sidebar) to change your name or password.
+  changing the password logs you out on other devices, but not in this browser
 
     src/
       api/          requests to the backend

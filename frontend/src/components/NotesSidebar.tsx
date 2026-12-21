@@ -192,10 +192,10 @@ function AccountFooter({ loggingOut, onSaveAll, onLoggingOut }: AccountFooterPro
         <span className={styles.avatar} aria-hidden="true">
           {user?.name.charAt(0).toUpperCase()}
         </span>
-        <span className={styles.who}>
+        <Link to="/profile" className={styles.who} title="Your profile">
           <span className={styles.name}>{user?.name}</span>
           <span className={styles.email}>{user?.email}</span>
-        </span>
+        </Link>
         <button
           type="button"
           className={styles.logout}
