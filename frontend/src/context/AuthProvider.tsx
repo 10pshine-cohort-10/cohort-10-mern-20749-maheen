@@ -4,6 +4,8 @@ import { ApiError, setShownUser } from '../api/client';
 import type { User } from '../types/user';
 import { AuthContext, type AuthContextValue, type SessionStatus } from './authContext';
 
+const LOGOUT_WAIT_MS = 15_000;
+
 interface AuthProviderProps {
   children: ReactNode;
 }
@@ -95,23 +97,42 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // only forget the user once the backend has really cleared the cookie.
   // if the request fails the error goes back to the page, so it can say so
   const logout = useCallback(() => {
+    // a focus check that started before this can't put the user back while logging out
+    version.current++;
     leaving.current = true;
+    // if the request never comes back, stop waiting so the focus check works again
+    const giveUp = window.setTimeout(() => {
+      leaving.current = false;
+    }, LOGOUT_WAIT_MS);
     return authApi
       .logout()
       .then(() => signedIn(null))
       .finally(() => {
+        window.clearTimeout(giveUp);
         leaving.current = false;
       });
   }, [signedIn]);
 
   const forgetUser = useCallback(() => signedIn(null), [signedIn]);
 
-  const updateName = useCallback((name: string) => authApi.updateName(name).then(signedIn), [signedIn]);
+  // if the tab moved to another account (or logged out) while this was on its way, the answer
+  // belongs to the old account and must not put it back
+  const forThisSession = useCallback(
+    (mine: number) => (next: User) => {
+      if (mine === version.current) signedIn(next);
+    },
+    [signedIn]
+  );
+
+  const updateName = useCallback(
+    (name: string) => authApi.updateName(name).then(forThisSession(version.current)),
+    [forThisSession]
+  );
 
   const changePassword = useCallback(
     (currentPassword: string, newPassword: string) =>
-      authApi.changePassword(currentPassword, newPassword).then(signedIn),
-    [signedIn]
+      authApi.changePassword(currentPassword, newPassword).then(forThisSession(version.current)),
+    [forThisSession]
   );
 
   const value = useMemo<AuthContextValue>(
