@@ -1,6 +1,7 @@
 import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import * as authService from '../services/authService';
-import { AUTH_COOKIE, signToken, TOKEN_TTL_SECONDS } from '../utils/token';
+import { toPublicUser } from '../types/user';
+import { AUTH_COOKIE, EXPECTED_USER_HEADER, signToken, TOKEN_TTL_SECONDS, verifyToken } from '../utils/token';
 import type { LoginInput, SignupInput } from '../validators/authSchemas';
 
 // httpOnly: javascript in the browser can't read it, so an XSS bug can't steal the token
@@ -12,16 +13,29 @@ const cookieOptions: CookieOptions = {
   path: '/',
 };
 
-function setAuthCookie(res: Response, userId: number): void {
-  res.cookie(AUTH_COOKIE, signToken(userId), { ...cookieOptions, maxAge: TOKEN_TTL_SECONDS * 1000 });
+export function setAuthCookie(res: Response, userId: number, tokenVersion: number): void {
+  res.cookie(AUTH_COOKIE, signToken(userId, tokenVersion), { ...cookieOptions, maxAge: TOKEN_TTL_SECONDS * 1000 });
+}
+
+// true when the cookie belongs to someone other than the account the tab says it shows,
+// for example because another tab logged in as someone else after this tab sent its logout
+function cookieIsSomeoneElse(req: Request): boolean {
+  const expected = req.get(EXPECTED_USER_HEADER);
+  const token: unknown = req.cookies?.[AUTH_COOKIE];
+  if (!expected || typeof token !== 'string') return false;
+  try {
+    return String(verifyToken(token).userId) !== expected;
+  } catch {
+    return false;
+  }
 }
 
 export async function signupHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const user = await authService.signup(req.body as SignupInput);
-    setAuthCookie(res, user.id);
+    setAuthCookie(res, user.id, user.tokenVersion);
     req.log.info({ userId: user.id }, 'User signed up');
-    res.status(201).json({ success: true, user });
+    res.status(201).json({ success: true, user: toPublicUser(user) });
   } catch (err) {
     next(err);
   }
@@ -30,9 +44,9 @@ export async function signupHandler(req: Request, res: Response, next: NextFunct
 export async function loginHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const user = await authService.login(req.body as LoginInput);
-    setAuthCookie(res, user.id);
+    setAuthCookie(res, user.id, user.tokenVersion);
     req.log.info({ userId: user.id }, 'User logged in');
-    res.json({ success: true, user });
+    res.json({ success: true, user: toPublicUser(user) });
   } catch (err) {
     next(err);
   }
@@ -44,7 +58,8 @@ export function clearAuthCookie(res: Response): void {
 }
 
 export function logoutHandler(req: Request, res: Response): void {
-  clearAuthCookie(res);
+  // leave a newer login from another tab alone. this tab's user is logged out either way
+  if (!cookieIsSomeoneElse(req)) clearAuthCookie(res);
   req.log.info('User logged out');
   res.json({ success: true, message: 'Logged out' });
 }
