@@ -68,3 +68,32 @@ There is also a small set that runs the notes API against the real MySQL databas
 (run `npm run db:init` first). It creates its own two users and deletes them at the end.
 
     npm run test:integration
+
+## Frontend
+
+React + TypeScript, built with Vite. In development, requests to `/api` are forwarded to the
+backend on port 5000, so start the backend first.
+
+    cd frontend
+    npm install
+    npm run dev               # http://localhost:5173
+
+Other scripts: `npm run typecheck`, `npm run lint`, `npm run build`.
+
+What the app does:
+
+- sign up, log in, forgot and reset password
+- a notes list with search, newest edit first
+- a rich text editor (bold, italic, underline, headings, lists, quotes, code, links)
+  built on the browser's own editing, so there is no editor library to install
+- notes save on their own while you type. if saving fails, the text stays and you can retry
+- on phones the list and the open note are separate screens
+
+    src/
+      api/          requests to the backend
+      context/      who is logged in, shared with the whole app
+      hooks/        useAuth
+      components/   reusable pieces (text field, button, layout)
+      pages/        one file per screen
+      styles/       colors, font and base styles
+      utils/        form checks and error messages
