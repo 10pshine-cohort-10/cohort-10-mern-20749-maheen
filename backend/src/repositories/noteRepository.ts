@@ -6,6 +6,7 @@ interface NoteRow extends RowDataPacket {
   id: number;
   title: string;
   content: string;
+  version: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -14,13 +15,14 @@ interface CountRow extends RowDataPacket {
   total: number;
 }
 
-const NOTE_COLUMNS = 'id, title, content, created_at, updated_at';
+const NOTE_COLUMNS = 'id, title, content, version, created_at, updated_at';
 
 function toNote(row: NoteRow): Note {
   return {
     id: row.id,
     title: row.title,
     content: row.content,
+    version: row.version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -89,12 +91,20 @@ export async function createNote(userId: number, title: string, content: string)
   }
 }
 
-// returns false when the note doesn't exist or belongs to someone else
-export async function updateNote(userId: number, noteId: number, title: string, content: string): Promise<boolean> {
+// returns false when the note doesn't exist, belongs to someone else, or (when `version` is given)
+// was saved by someone else since that version
+export async function updateNote(
+  userId: number,
+  noteId: number,
+  title: string,
+  content: string,
+  version?: number
+): Promise<boolean> {
   try {
+    const sql = 'UPDATE notes SET title = ?, content = ?, version = version + 1 WHERE id = ? AND user_id = ?';
     const [result] = await pool.execute<ResultSetHeader>(
-      'UPDATE notes SET title = ?, content = ? WHERE id = ? AND user_id = ?',
-      [title, content, noteId, userId]
+      version === undefined ? sql : `${sql} AND version = ?`,
+      version === undefined ? [title, content, noteId, userId] : [title, content, noteId, userId, version]
     );
     return result.affectedRows > 0;
   } catch (err) {

@@ -57,8 +57,16 @@ export async function createNote(userId: number, body: NoteBody): Promise<Note> 
 
 export async function updateNote(userId: number, noteId: number, body: NoteBody): Promise<Note> {
   try {
-    const updated = await noteRepository.updateNote(userId, noteId, body.title, cleanContent(body.content));
-    if (!updated) throw notFound();
+    const content = cleanContent(body.content);
+    const updated = await noteRepository.updateNote(userId, noteId, body.title, content, body.version);
+    if (!updated) {
+      // the note is still there, so it was saved somewhere else after the version this edit started from
+      const current = body.version === undefined ? null : await noteRepository.findNoteById(userId, noteId);
+      if (current) {
+        throw new AppError('This note was changed in another tab or device. Reload it to see the latest version.', 409);
+      }
+      throw notFound();
+    }
     const note = await noteRepository.findNoteById(userId, noteId);
     if (!note) throw notFound();
     return note;
