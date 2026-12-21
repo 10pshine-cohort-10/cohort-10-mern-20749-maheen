@@ -12,7 +12,7 @@ interface NoteGridProps {
 }
 
 // every few cards get a different look, so the wall of notes is easier to scan
-const looks = [styles.plain, styles.dark, styles.plain, styles.lilac, styles.plain, styles.lime];
+const looks = [styles.plain, styles.lilac, styles.dark, styles.lime, styles.plain, styles.lilac, styles.plain];
 
 // the home screen on bigger screens: all notes as cards of different heights
 export function NoteGrid({ notes, total, creating, onCreate }: NoteGridProps) {
@@ -34,7 +34,7 @@ export function NoteGrid({ notes, total, creating, onCreate }: NoteGridProps) {
         {notes.map((note, index) => {
           const preview = notePreview(note.content);
           return (
-            <li key={note.id} className={styles.item}>
+            <li key={note.id}>
               <Link to={`/notes/${note.id}`} className={`${styles.card} ${looks[index % looks.length]}`}>
                 <span className={styles.cardTitle}>{note.title}</span>
                 {preview && <span className={styles.preview}>{preview}</span>}

@@ -56,11 +56,12 @@ body::before {
   inset: -10%;
   z-index: -1;
   background:
-    radial-gradient(28% 32% at 88% 8%, var(--lime), transparent 70%),
-    radial-gradient(34% 38% at 8% 92%, var(--lilac), transparent 70%),
-    radial-gradient(26% 30% at 62% 70%, #efe8ff, transparent 70%),
-    radial-gradient(22% 24% at 30% 18%, #f3f8c8, transparent 70%);
-  filter: blur(48px);
+    radial-gradient(30% 34% at 92% 6%, #e4f15c, transparent 72%),
+    radial-gradient(22% 26% at 70% 30%, rgb(236 244 140 / 75%), transparent 72%),
+    radial-gradient(36% 40% at 12% 96%, #b495f6, transparent 72%),
+    radial-gradient(30% 34% at 56% 82%, #c7aefb, transparent 72%),
+    radial-gradient(20% 24% at 38% 40%, rgb(205 184 250 / 55%), transparent 72%);
+  filter: blur(40px);
   pointer-events: none;
 }
 

@@ -40,13 +40,13 @@
   border: 1.5px solid var(--ink);
   color: var(--ink);
   font-size: 1.75rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .title {
   font-size: 2.5rem;
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-weight: 600;
+  letter-spacing: -0.035em;
   line-height: 1.05;
 }
 
@@ -66,7 +66,7 @@
 .cardTitle {
   margin-bottom: 4px;
   font-size: 1.375rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
 }
 

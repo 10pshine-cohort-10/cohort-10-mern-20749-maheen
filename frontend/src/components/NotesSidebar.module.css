@@ -5,8 +5,8 @@
   min-height: 0;
   height: 100vh;
   border-right: 1px solid rgb(18 18 18 / 8%);
-  background: var(--glass);
-  backdrop-filter: blur(30px) saturate(1.4);
+  background: rgb(255 255 255 / 38%);
+  backdrop-filter: blur(18px) saturate(1.4);
 }
 
 .top {
@@ -25,9 +25,9 @@
 }
 
 .title {
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   line-height: 1.05;
 }
 
@@ -43,7 +43,7 @@
   flex: none;
   width: 44px;
   height: 44px;
-  border: 1.5px solid var(--ink);
+  border: 1px solid rgb(18 18 18 / 25%);
   border-radius: 14px;
   background: transparent;
   color: var(--ink);
@@ -152,9 +152,9 @@
 .rowTitle {
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 1.1875rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 1.0625rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
