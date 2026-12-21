@@ -34,6 +34,8 @@ interface NotesSidebarProps {
   onLoggingOut: (value: boolean) => void;
   // hides the sidebar on bigger screens
   onHide?: () => void;
+  // true while a note is open in the popup, so the list can't be reached behind it
+  inert?: boolean;
 }
 
 export function NotesSidebar({
@@ -56,9 +58,10 @@ export function NotesSidebar({
   onSaveAll,
   onLoggingOut,
   onHide,
+  inert = false,
 }: NotesSidebarProps) {
   return (
-    <aside className={styles.sidebar}>
+    <aside className={styles.sidebar} inert={inert}>
       <div className={styles.top}>
         <Logo />
         {onHide && (

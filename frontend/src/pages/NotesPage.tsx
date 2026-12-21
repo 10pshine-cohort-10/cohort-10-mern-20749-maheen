@@ -164,6 +164,15 @@ export function NotesPage() {
     };
   }, [userId, drafts]);
 
+  // when the popup closes, keyboard users land back on the tile they opened
+  const lastOpen = useRef<number | null>(null);
+  useEffect(() => {
+    if (selectedId === null && lastOpen.current !== null) {
+      document.querySelector<HTMLElement>(`main a[href="/notes/${lastOpen.current}"]`)?.focus();
+    }
+    lastOpen.current = selectedId;
+  }, [selectedId]);
+
   // closing the tab with unsaved changes asks first
   useEffect(() => {
     function warn(event: BeforeUnloadEvent): void {
@@ -197,7 +206,7 @@ export function NotesPage() {
         refreshList();
         setOpened({ id: note.id, note });
         setNewId(note.id);
-        withTransition(() => navigate(`/notes/${note.id}`));
+        void withTransition(() => navigate(`/notes/${note.id}`));
       })
       .catch((err: unknown) => setCreateError(`Couldn't create a note. ${errorMessage(err)}`))
       .finally(() => setCreating(false));
@@ -233,7 +242,7 @@ export function NotesPage() {
   }
 
   function closeNote(): void {
-    withTransition(() => navigate('/'));
+    void withTransition(() => navigate('/'));
   }
 
   function retryList(): void {
@@ -268,39 +277,43 @@ export function NotesPage() {
         onSaveAll={drafts.finishAll}
         onLoggingOut={setLoggingOut}
         onHide={() => showSidebar(false)}
+        inert={selectedId !== null}
       />
 
       {/* no typing while logging out, that text could not be saved anymore */}
       <main className={styles.main} inert={loggingOut}>
-        {!sidebarOpen && (
-          <button
-            type="button"
-            className={styles.showSidebar}
-            onClick={() => showSidebar(true)}
-            aria-label="Show sidebar"
-            title="Show sidebar"
-          >
-            <Icon name="sidebar" size={20} />
-          </button>
-        )}
-        {notes.length > 0 ? (
-          <NoteGrid
-            notes={notes}
-            total={total}
-            openId={selectedId}
-            creating={creating}
-            onCreate={handleCreate}
-            onStar={handleStar}
-          />
-        ) : (
-          <div className={styles.empty}>
-            <h2>{!loading && !query ? 'Write your first note' : 'Pick a note to read'}</h2>
-            <p>Or start a new one. Everything saves as you type.</p>
-            <Button onClick={handleCreate} loading={creating}>
-              New note
-            </Button>
-          </div>
-        )}
+        {/* while a note is open, only the popup can be used */}
+        <div className={styles.behind} inert={selectedId !== null}>
+          {!sidebarOpen && (
+            <button
+              type="button"
+              className={styles.showSidebar}
+              onClick={() => showSidebar(true)}
+              aria-label="Show sidebar"
+              title="Show sidebar"
+            >
+              <Icon name="sidebar" size={20} />
+            </button>
+          )}
+          {notes.length > 0 ? (
+            <NoteGrid
+              notes={notes}
+              total={total}
+              openId={selectedId}
+              creating={creating}
+              onCreate={handleCreate}
+              onStar={handleStar}
+            />
+          ) : (
+            <div className={styles.empty}>
+              <h2>{loading ? 'Loading notes…' : query ? `No notes match “${query}”` : 'Write your first note'}</h2>
+              <p>Or start a new one. Everything saves as you type.</p>
+              <Button onClick={handleCreate} loading={creating}>
+                New note
+              </Button>
+            </div>
+          )}
+        </div>
 
         {selectedId !== null && (
           <NoteModal
