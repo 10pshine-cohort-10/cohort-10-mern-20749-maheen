@@ -63,14 +63,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
         },
         (err: unknown) => {
           const loggedOut = err instanceof ApiError && err.status === 401;
-          if (mine === version.current && loggedOut) signedIn(null);
+          if (mine === version.current && loggedOut && userId !== null) signedIn(null);
         }
       );
     }
-    if (userId === null) return;
+    // a logged out tab checks too, in case the user logged in somewhere else
+    if (status !== 'ready') return;
     window.addEventListener('focus', checkAccount);
     return () => window.removeEventListener('focus', checkAccount);
-  }, [userId, signedIn]);
+  }, [userId, status, signedIn]);
 
   const retry = useCallback(() => {
     setStatus('checking');
