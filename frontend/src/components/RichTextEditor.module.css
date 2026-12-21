@@ -1,0 +1,153 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* stays at the top while you scroll a long note */
+.toolbar {
+  position: sticky;
+  top: 64px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 10px 24px -12px rgb(18 18 18 / 60%);
+  scrollbar-width: none;
+}
+
+.tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 72%);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.tool:hover {
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+
+.tool[aria-pressed='true'] {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.serif {
+  font-family: Georgia, serif;
+  font-size: 1rem;
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: rgb(255 255 255 / 20%);
+}
+
+.editable {
+  position: relative;
+  min-height: 50vh;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.editable[data-empty='true']::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  color: var(--ink-faint);
+  pointer-events: none;
+}
+
+.editable > * + * {
+  margin-top: 0.6em;
+}
+
+.editable p,
+.editable ul,
+.editable ol,
+.editable blockquote,
+.editable pre {
+  margin-bottom: 0;
+}
+
+.editable h1 {
+  margin: 1.2em 0 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.editable h2 {
+  margin: 1em 0 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+
+.editable > :first-child {
+  margin-top: 0;
+}
+
+.editable ul,
+.editable ol {
+  padding-left: 1.4em;
+}
+
+.editable li + li {
+  margin-top: 0.2em;
+}
+
+.editable blockquote {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 16px;
+  border-left: 3px solid var(--accent-soft);
+  border-radius: 0;
+  color: var(--ink-soft);
+}
+
+.editable pre {
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.editable a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.textTool {
+  padding: 0 2px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}

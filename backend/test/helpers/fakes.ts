@@ -14,6 +14,7 @@ export interface FakeUserRow {
   email: string;
   password_hash: string;
   password_changed_at: Date | null;
+  token_version: number;
   created_at: Date;
 }
 
@@ -21,6 +22,8 @@ export interface FakeNoteRow {
   id: number;
   title: string;
   content: string;
+  version: number;
+  starred: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -32,6 +35,7 @@ export function userRow(overrides: Partial<FakeUserRow> = {}): FakeUserRow {
     email: 'ayesha@example.test',
     password_hash: PASSWORD_HASH,
     password_changed_at: null,
+    token_version: 0,
     created_at: new Date('2026-01-01T10:00:00Z'),
     ...overrides,
   };
@@ -42,6 +46,8 @@ export function noteRow(overrides: Partial<FakeNoteRow> = {}): FakeNoteRow {
     id: 7,
     title: 'Shopping',
     content: '<p>Milk</p>',
+    version: 1,
+    starred: 0,
     created_at: new Date('2026-01-02T10:00:00Z'),
     updated_at: new Date('2026-01-02T10:00:00Z'),
     ...overrides,
@@ -63,6 +69,6 @@ export function fakeDb(): FakeDb {
 }
 
 // a login cookie for the given user, like the one the browser would send
-export function loginCookie(userId: number = 1): string {
-  return `${AUTH_COOKIE}=${signToken(userId)}`;
+export function loginCookie(userId: number = 1, tokenVersion: number = 0): string {
+  return `${AUTH_COOKIE}=${signToken(userId, tokenVersion)}`;
 }

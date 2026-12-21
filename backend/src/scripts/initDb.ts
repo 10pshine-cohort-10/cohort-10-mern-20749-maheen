@@ -13,6 +13,21 @@ const addedColumns = [
     column: 'password_changed_at',
     sql: 'ALTER TABLE users ADD COLUMN password_changed_at TIMESTAMP NULL DEFAULT NULL AFTER password_hash',
   },
+  {
+    table: 'users',
+    column: 'token_version',
+    sql: 'ALTER TABLE users ADD COLUMN token_version INT UNSIGNED NOT NULL DEFAULT 0 AFTER password_changed_at',
+  },
+  {
+    table: 'notes',
+    column: 'version',
+    sql: 'ALTER TABLE notes ADD COLUMN version INT UNSIGNED NOT NULL DEFAULT 1 AFTER content',
+  },
+  {
+    table: 'notes',
+    column: 'starred',
+    sql: 'ALTER TABLE notes ADD COLUMN starred BOOLEAN NOT NULL DEFAULT FALSE AFTER version',
+  },
 ];
 
 async function addMissingColumns(connection: Connection): Promise<void> {

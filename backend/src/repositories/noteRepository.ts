@@ -6,6 +6,8 @@ interface NoteRow extends RowDataPacket {
   id: number;
   title: string;
   content: string;
+  version: number;
+  starred: number; // mysql gives booleans back as 0 or 1
   created_at: Date;
   updated_at: Date;
 }
@@ -14,13 +16,15 @@ interface CountRow extends RowDataPacket {
   total: number;
 }
 
-const NOTE_COLUMNS = 'id, title, content, created_at, updated_at';
+const NOTE_COLUMNS = 'id, title, content, version, starred, created_at, updated_at';
 
 function toNote(row: NoteRow): Note {
   return {
     id: row.id,
     title: row.title,
     content: row.content,
+    version: row.version,
+    starred: Boolean(row.starred),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -89,16 +93,40 @@ export async function createNote(userId: number, title: string, content: string)
   }
 }
 
-// returns false when the note doesn't exist or belongs to someone else
-export async function updateNote(userId: number, noteId: number, title: string, content: string): Promise<boolean> {
+// gives back the new version, or null when the note doesn't exist, belongs to someone else, or
+// (when `version` is given) was saved by someone else since that version
+export async function updateNote(
+  userId: number,
+  noteId: number,
+  title: string,
+  content: string,
+  version?: number
+): Promise<number | null> {
+  try {
+    // LAST_INSERT_ID(x) makes mysql send the new version back with the result, so it is the version
+    // of this save even if another one lands right after it
+    const sql =
+      'UPDATE notes SET title = ?, content = ?, version = LAST_INSERT_ID(version + 1) WHERE id = ? AND user_id = ?';
+    const [result] = await pool.execute<ResultSetHeader>(
+      version === undefined ? sql : `${sql} AND version = ?`,
+      version === undefined ? [title, content, noteId, userId] : [title, content, noteId, userId, version]
+    );
+    return result.affectedRows > 0 ? result.insertId : null;
+  } catch (err) {
+    throw new Error('Failed to update note', { cause: err });
+  }
+}
+
+// a star only changes how the note looks, so it keeps the note's version and its edited time
+export async function setStarred(userId: number, noteId: number, starred: boolean): Promise<boolean> {
   try {
     const [result] = await pool.execute<ResultSetHeader>(
-      'UPDATE notes SET title = ?, content = ? WHERE id = ? AND user_id = ?',
-      [title, content, noteId, userId]
+      'UPDATE notes SET starred = ?, updated_at = updated_at WHERE id = ? AND user_id = ?',
+      [starred, noteId, userId]
     );
     return result.affectedRows > 0;
   } catch (err) {
-    throw new Error('Failed to update note', { cause: err });
+    throw new Error('Failed to star note', { cause: err });
   }
 }
 

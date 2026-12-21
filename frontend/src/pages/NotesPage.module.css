@@ -1,0 +1,110 @@
+.layout {
+  display: grid;
+  /* minmax(0, ...) lets long note previews shrink instead of widening the page */
+  grid-template-columns: minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+}
+
+.main {
+  position: relative;
+  height: 100vh;
+  overflow-y: auto;
+  background: transparent;
+}
+
+/* phones: the list is one screen, the open note is another */
+.layout[data-view='list'] .main,
+.layout[data-view='note'] > aside {
+  display: none;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100%;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.empty h2 {
+  font-size: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.empty p {
+  margin-bottom: 14px;
+  color: var(--ink-soft);
+}
+
+.loading {
+  padding: 80px 24px;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+@media (min-width: 760px) {
+  .layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .layout[data-view='list'] .main,
+  .layout[data-view='note'] > aside {
+    display: flex;
+  }
+
+  .layout[data-view] .main {
+    display: block;
+  }
+}
+
+@media (min-width: 1100px) {
+  .layout {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+}
+
+.showSidebar {
+  display: none;
+}
+
+@media (min-width: 760px) {
+  .layout[data-sidebar='hidden'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .layout[data-sidebar='hidden'] > aside {
+    display: none;
+  }
+
+  .showSidebar {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgb(255 255 255 / 85%);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 55%);
+    color: var(--ink);
+    backdrop-filter: blur(12px);
+    cursor: pointer;
+  }
+
+  .showSidebar:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+}
+
+/* only there to make the tiles inert while a note is open, it adds no box of its own */
+.behind {
+  display: contents;
+}

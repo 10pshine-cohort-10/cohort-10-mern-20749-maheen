@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
+import { notifyUser } from '../realtime/socket';
 import * as noteService from '../services/noteService';
 import { AppError } from '../utils/AppError';
-import { listNotesQuerySchema, noteIdSchema, type NoteBody } from '../validators/noteSchemas';
+import { listNotesQuerySchema, noteIdSchema, type NoteBody, type StarBody } from '../validators/noteSchemas';
 
 // requireAuth runs before every notes route, so req.user is always set here
 function currentUserId(req: Request): number {
@@ -9,6 +10,11 @@ function currentUserId(req: Request): number {
     throw new AppError('Please log in to continue', 401);
   }
   return req.user.id;
+}
+
+// the tab that made the change sends its live connection id, so it isn't told about its own change
+function sourceSocket(req: Request): string | undefined {
+  return req.get('X-Socket-Id') || undefined;
 }
 
 // an id like "abc" or "-1" can't match any note, so treat it as not found
@@ -48,6 +54,7 @@ export async function createNoteHandler(req: Request, res: Response, next: NextF
     const userId = currentUserId(req);
     const note = await noteService.createNote(userId, req.body as NoteBody);
     req.log.info({ userId, noteId: note.id }, 'Note created');
+    notifyUser(userId, 'note:saved', { note }, sourceSocket(req));
     res.status(201).json({ success: true, note });
   } catch (err) {
     next(err);
@@ -59,6 +66,20 @@ export async function updateNoteHandler(req: Request, res: Response, next: NextF
     const userId = currentUserId(req);
     const note = await noteService.updateNote(userId, parseNoteId(req), req.body as NoteBody);
     req.log.info({ userId, noteId: note.id }, 'Note updated');
+    notifyUser(userId, 'note:saved', { note }, sourceSocket(req));
+    res.json({ success: true, note });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function starNoteHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const userId = currentUserId(req);
+    const { starred } = req.body as StarBody;
+    const note = await noteService.setStarred(userId, parseNoteId(req), starred);
+    req.log.info({ userId, noteId: note.id, starred }, 'Note starred');
+    notifyUser(userId, 'note:saved', { note }, sourceSocket(req));
     res.json({ success: true, note });
   } catch (err) {
     next(err);
@@ -71,6 +92,7 @@ export async function deleteNoteHandler(req: Request, res: Response, next: NextF
     const noteId = parseNoteId(req);
     await noteService.deleteNote(userId, noteId);
     req.log.info({ userId, noteId }, 'Note deleted');
+    notifyUser(userId, 'note:deleted', { id: noteId }, sourceSocket(req));
     res.status(204).end();
   } catch (err) {
     next(err);

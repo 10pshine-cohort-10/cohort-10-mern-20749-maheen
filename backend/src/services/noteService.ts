@@ -57,14 +57,37 @@ export async function createNote(userId: number, body: NoteBody): Promise<Note> 
 
 export async function updateNote(userId: number, noteId: number, body: NoteBody): Promise<Note> {
   try {
-    const updated = await noteRepository.updateNote(userId, noteId, body.title, cleanContent(body.content));
-    if (!updated) throw notFound();
+    const content = cleanContent(body.content);
+    const version = await noteRepository.updateNote(userId, noteId, body.title, content, body.version);
+    if (version === null) {
+      // the note is still there, so it was saved somewhere else after the version this edit started from
+      const current = body.version === undefined ? null : await noteRepository.findNoteById(userId, noteId);
+      if (current) {
+        throw new AppError('This note was changed in another tab or device. Reload it to see the latest version.', 409);
+      }
+      throw notFound();
+    }
+    const note = await noteRepository.findNoteById(userId, noteId);
+    if (!note) throw notFound();
+    // another tab can save between the update and this read. answer with what this save wrote,
+    // so the editor never takes a version it hasn't seen
+    return { ...note, title: body.title, content, version };
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new Error('Could not update note', { cause: err });
+  }
+}
+
+export async function setStarred(userId: number, noteId: number, starred: boolean): Promise<Note> {
+  try {
+    const found = await noteRepository.setStarred(userId, noteId, starred);
+    if (!found) throw notFound();
     const note = await noteRepository.findNoteById(userId, noteId);
     if (!note) throw notFound();
     return note;
   } catch (err) {
     if (err instanceof AppError) throw err;
-    throw new Error('Could not update note', { cause: err });
+    throw new Error('Could not star note', { cause: err });
   }
 }
 

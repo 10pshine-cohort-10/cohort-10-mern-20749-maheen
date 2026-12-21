@@ -19,6 +19,8 @@ export interface NoteJson {
   id: number;
   title: string;
   content: string;
+  version: number;
+  starred: boolean;
   createdAt: string;
   updatedAt: string;
 }
