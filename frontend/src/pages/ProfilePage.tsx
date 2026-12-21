@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { listNotes } from '../api/notes';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { TextField } from '../components/TextField';
 import { useAuth } from '../hooks/useAuth';
 import { errorMessage } from '../utils/errorMessage';
+import { downloadText, noteToMarkdown } from '../utils/exportNote';
 import { MIN_PASSWORD_LENGTH, newPasswordError } from '../utils/validation';
 import styles from './ProfilePage.module.css';
 
@@ -37,6 +39,7 @@ export function ProfilePage() {
 
         <NameForm currentName={user.name} />
         <PasswordForm />
+        <ExportAll />
       </main>
     </div>
   );
@@ -156,6 +159,44 @@ function PasswordForm() {
           Change password
         </Button>
       </form>
+    </section>
+  );
+}
+
+// every note in one markdown file, newest first. the list comes 100 notes per page
+function ExportAll() {
+  const [working, setWorking] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+
+  function handleExport(): void {
+    setWorking(true);
+    setMessage(null);
+    listNotes('', 1)
+      .then((first) => (first.total > first.notes.length ? listNotes('', Math.ceil(first.total / 100)) : first))
+      .then(({ notes }) => {
+        if (notes.length === 0) {
+          setMessage({ tone: 'error', text: 'You have no notes to download yet.' });
+          return;
+        }
+        downloadText('my-notes.md', notes.map(noteToMarkdown).join('\n---\n\n'), 'text/markdown');
+        setMessage({ tone: 'success', text: `Downloaded ${notes.length} ${notes.length === 1 ? 'note' : 'notes'}.` });
+      })
+      .catch((err: unknown) => setMessage({ tone: 'error', text: errorMessage(err) }))
+      .finally(() => setWorking(false));
+  }
+
+  return (
+    <section className={styles.card} aria-labelledby="export-title">
+      <h2 id="export-title" className={styles.cardTitle}>
+        Your notes
+      </h2>
+      <p className={styles.cardText}>Download every note as one Markdown file, for a backup or another app.</p>
+      <div className={styles.form}>
+        {message && <Alert tone={message.tone}>{message.text}</Alert>}
+        <Button variant="secondary" className={styles.submit} onClick={handleExport} loading={working}>
+          Download all notes
+        </Button>
+      </div>
     </section>
   );
 }

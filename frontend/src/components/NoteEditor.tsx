@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { Note } from '../types/note';
 import { UNTITLED, type SaveStatus } from '../utils/noteDrafts';
+import { downloadText, fileName, noteToMarkdown, noteToText } from '../utils/exportNote';
 import { formatNoteDate } from '../utils/noteText';
 import { Icon } from './Icon';
 import { RichTextEditor } from './RichTextEditor';
@@ -31,6 +32,7 @@ const statusText: Record<SaveStatus, string> = {
 export function NoteEditor({ note, status, isNew, onChange, onRetry, onKeepMine, onReload, onDelete, onBack }: NoteEditorProps) {
   const [title, setTitle] = useState(note.title);
   const [confirming, setConfirming] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -46,6 +48,33 @@ export function NoteEditor({ note, status, isNew, onChange, onRetry, onKeepMine,
   useEffect(() => {
     if (isNew) titleRef.current?.select();
   }, [isNew]);
+
+  // the export menu closes on a click outside it or on escape
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!exporting) return;
+    function close(event: MouseEvent | globalThis.KeyboardEvent): void {
+      if (event instanceof MouseEvent && menuRef.current?.contains(event.target as Node)) return;
+      if (!(event instanceof MouseEvent) && event.key !== 'Escape') return;
+      setExporting(false);
+    }
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [exporting]);
+
+  // uses what is on screen, so unsaved changes are in the file too
+  function exportAs(kind: 'md' | 'txt' | 'pdf'): void {
+    setExporting(false);
+    const current = { title: text.current.title.trim() || UNTITLED, content: text.current.content };
+    if (kind === 'md') downloadText(fileName(current.title, 'md'), noteToMarkdown(current), 'text/markdown');
+    if (kind === 'txt') downloadText(fileName(current.title, 'txt'), noteToText(current), 'text/plain');
+    // the print styles hide everything but the note, and the print window can save it as a pdf
+    if (kind === 'pdf') window.print();
+  }
 
   function handleTitleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     // enter in the title jumps to the note, like in apple notes
@@ -93,6 +122,32 @@ export function NoteEditor({ note, status, isNew, onChange, onRetry, onKeepMine,
               {statusText[status]}
             </span>
           )}
+
+          <div className={styles.menuWrap} ref={menuRef}>
+            <button
+              type="button"
+              className={styles.plain}
+              onClick={() => setExporting((open) => !open)}
+              aria-label="Export note"
+              aria-expanded={exporting}
+              title="Export note"
+            >
+              <Icon name="download" />
+            </button>
+            {exporting && (
+              <div className={styles.menu} role="menu">
+                <button type="button" role="menuitem" onClick={() => exportAs('md')}>
+                  Markdown (.md)
+                </button>
+                <button type="button" role="menuitem" onClick={() => exportAs('txt')}>
+                  Plain text (.txt)
+                </button>
+                <button type="button" role="menuitem" onClick={() => exportAs('pdf')}>
+                  Print or save as PDF
+                </button>
+              </div>
+            )}
+          </div>
 
           {confirming ? (
             <div className={styles.confirm}>

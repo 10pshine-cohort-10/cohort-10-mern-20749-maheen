@@ -163,3 +163,68 @@
     padding: 28px 48px 160px;
   }
 }
+
+.plain {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.plain:hover,
+.plain[aria-expanded='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.menuWrap {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--shadow-paper);
+}
+
+.menu button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* printing (or saving as pdf) shows only the note itself */
+@media print {
+  .bar,
+  .date {
+    display: none;
+  }
+
+  .page {
+    padding: 0;
+  }
+}
