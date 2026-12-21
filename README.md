@@ -96,4 +96,13 @@ What the app does:
       components/   reusable pieces (text field, button, layout)
       pages/        one file per screen
       styles/       colors, font and base styles
-      utils/        form checks and error messages
+      utils/        form checks, note text helpers and the autosave
+      test/         helpers used only by the tests
+
+### Frontend tests
+
+Jest with React Testing Library. Tests sit next to the file they test, as `*.test.ts(x)`,
+and run in jsdom, so no browser or backend is needed.
+
+    npm test
+    npm run test:coverage     # also writes coverage/lcov.info
