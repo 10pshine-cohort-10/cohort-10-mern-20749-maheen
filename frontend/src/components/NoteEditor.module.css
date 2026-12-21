@@ -47,6 +47,12 @@
   font-size: 0.8125rem;
 }
 
+.problem {
+  color: var(--danger);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
 .retry {
   padding: 0;
   border: 0;
@@ -139,6 +145,11 @@
 
 .title:focus {
   outline: none;
+}
+
+/* no box around the big title, a line under it instead so keyboard users still see where they are */
+.title:focus-visible {
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .error {

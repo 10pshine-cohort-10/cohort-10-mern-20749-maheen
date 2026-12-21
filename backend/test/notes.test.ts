@@ -153,10 +153,10 @@ describe('notes api', () => {
   });
 
   describe('PUT /api/notes/:id', () => {
-    const updateSql = sinon.match(/^UPDATE notes SET title = \?, content = \?, version = version \+ 1 WHERE id = \? AND user_id = \?/);
+    const updateSql = sinon.match(/^UPDATE notes SET title = \?, content = \?, version = LAST_INSERT_ID\(version \+ 1\) WHERE id = \? AND user_id = \?/);
 
     it('updates the note and cleans the html again', async () => {
-      const update = db.execute.withArgs(updateSql).resolves([{ affectedRows: 1 }, []]);
+      const update = db.execute.withArgs(updateSql).resolves([{ affectedRows: 1, insertId: 2 }, []]);
       db.execute
         .withArgs(sinon.match(/FROM notes WHERE id/), [7, userId])
         .resolves([[noteRow({ title: 'New title' })], []]);
@@ -174,7 +174,7 @@ describe('notes api', () => {
     it('accepts a saved note sent back unchanged', async () => {
       // what the api returned for a long note with many links, already cleaned once
       const saved = sanitizeNoteHtml('<a href="https://example.com">x</a>'.repeat(1200));
-      const update = db.execute.withArgs(updateSql).resolves([{ affectedRows: 1 }, []]);
+      const update = db.execute.withArgs(updateSql).resolves([{ affectedRows: 1, insertId: 2 }, []]);
       db.execute.withArgs(sinon.match(/FROM notes WHERE id/), [7, userId]).resolves([[noteRow()], []]);
 
       const res = await request(app).put('/api/notes/7').set('Cookie', cookie).send({ title: 'Links', content: saved });
@@ -192,7 +192,7 @@ describe('notes api', () => {
     });
 
     it('only saves over the version the edit started from', async () => {
-      const update = db.execute.withArgs(updateSql).resolves([{ affectedRows: 1 }, []]);
+      const update = db.execute.withArgs(updateSql).resolves([{ affectedRows: 1, insertId: 4 }, []]);
       db.execute.withArgs(sinon.match(/FROM notes WHERE id/), [7, userId]).resolves([[noteRow({ version: 4 })], []]);
 
       const res = await request(app)
@@ -204,6 +204,22 @@ describe('notes api', () => {
       expect(update.firstCall.args[0]).to.match(/AND version = \?$/);
       expect(update.firstCall.args[1]).to.deep.equal(['a', '', 7, userId, 3]);
       expect((res.body as NoteResponse).note.version).to.equal(4);
+    });
+
+    it('answers with what this save wrote, even if another save landed right after it', async () => {
+      db.execute.withArgs(updateSql).resolves([{ affectedRows: 1, insertId: 4 }, []]);
+      // the read after the update already sees the other tab's save
+      db.execute
+        .withArgs(sinon.match(/FROM notes WHERE id/), [7, userId])
+        .resolves([[noteRow({ title: 'Other tab', content: '<p>theirs</p>', version: 5 })], []]);
+
+      const res = await request(app)
+        .put('/api/notes/7')
+        .set('Cookie', cookie)
+        .send({ title: 'Mine', content: '<p>mine</p>', version: 3 });
+
+      expect(res.status).to.equal(200);
+      expect((res.body as NoteResponse).note).to.include({ title: 'Mine', content: '<p>mine</p>', version: 4 });
     });
 
     it('returns 409 when the note was saved somewhere else in the meantime', async () => {
