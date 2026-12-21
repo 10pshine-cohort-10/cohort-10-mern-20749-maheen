@@ -148,5 +148,14 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     onStatus(id, 'saved');
   }
 
-  return { change, finish, finishAll, remove, keepMine, discard, hasUnsaved: () => drafts.size > 0 };
+  return {
+    change,
+    finish,
+    finishAll,
+    remove,
+    keepMine,
+    discard,
+    hasUnsaved: () => drafts.size > 0,
+    isUnsaved: (id: number) => drafts.has(id) || deleting.has(id),
+  };
 }

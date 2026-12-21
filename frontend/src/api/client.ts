@@ -17,6 +17,13 @@ export function setShownUser(id: number | null): void {
   shownUserId = id;
 }
 
+// the id of this tab's live connection, so the backend doesn't send our own changes back to us
+let socketId: string | null = null;
+
+export function setSocketId(id: string | null): void {
+  socketId = id;
+}
+
 const UNREACHABLE = "Can't reach the server. Check your connection and try again.";
 
 interface ErrorBody {
@@ -29,6 +36,7 @@ export async function apiRequest<T>(path: string, method: string = 'GET', body?:
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (shownUserId !== null && !anyUser) headers['X-User-Id'] = String(shownUserId);
+  if (socketId) headers['X-Socket-Id'] = socketId;
 
   let res: Response;
   try {
