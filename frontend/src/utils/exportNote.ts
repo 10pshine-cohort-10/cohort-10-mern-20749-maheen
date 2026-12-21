@@ -80,7 +80,9 @@ export function fileName(title: string, extension: string): string {
     .replace(/[\\/:*?"<>|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 80);
+    .slice(0, 80)
+    // windows doesn't allow a name that ends in a dot or a space
+    .replace(/[. ]+$/, '');
   return `${base || 'note'}.${extension}`;
 }
 
@@ -93,5 +95,6 @@ export function downloadText(name: string, text: string, type: string): void {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // some browsers start the download a moment after the click, so the file is freed a bit later
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
