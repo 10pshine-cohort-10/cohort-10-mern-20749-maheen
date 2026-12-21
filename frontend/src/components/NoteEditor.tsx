@@ -9,6 +9,8 @@ import styles from './NoteEditor.module.css';
 interface NoteEditorProps {
   note: Note;
   status: SaveStatus;
+  // the backend's reason when a save can't work as it is, like a note that is too long
+  saveProblem?: string;
   // true right after "new note", so the title is ready to type over
   isNew: boolean;
   onChange: (note: Note) => void;
@@ -25,7 +27,7 @@ const statusText: Record<SaveStatus, string> = {
 };
 
 // the page gives this a key of note.id, so opening another note starts a fresh editor
-export function NoteEditor({ note, status, isNew, onChange, onRetry, onDelete, onBack }: NoteEditorProps) {
+export function NoteEditor({ note, status, saveProblem, isNew, onChange, onRetry, onDelete, onBack }: NoteEditorProps) {
   const [title, setTitle] = useState(note.title);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -70,7 +72,11 @@ export function NoteEditor({ note, status, isNew, onChange, onRetry, onDelete, o
         </button>
 
         <div className={styles.actions}>
-          {status === 'error' ? (
+          {status === 'error' && saveProblem ? (
+            <span className={styles.problem} role="alert">
+              {saveProblem}. Change the note to save it.
+            </span>
+          ) : status === 'error' ? (
             <button type="button" className={styles.retry} onClick={onRetry}>
               Couldn't save. Retry
             </button>
@@ -98,7 +104,8 @@ export function NoteEditor({ note, status, isNew, onChange, onRetry, onDelete, o
         </div>
       </header>
 
-      <div className={styles.page}>
+      {/* nothing can be typed while the note is being deleted */}
+      <div className={styles.page} inert={deleting}>
         {deleteError && (
           <p className={styles.error} role="alert">
             {deleteError}

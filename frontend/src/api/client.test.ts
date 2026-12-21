@@ -36,7 +36,12 @@ describe('apiRequest', () => {
 
   it('uses the message the backend sent', async () => {
     fetchMock.mockResolvedValue(reply(400, { message: 'Title is required' }));
-    await expect(apiRequest('/notes', 'POST', {})).rejects.toEqual(new ApiError('Title is required', 400));
+    await expect(apiRequest('/notes', 'POST', {})).rejects.toMatchObject({ message: 'Title is required', status: 400 });
+  });
+
+  it('fails when a successful answer is not json', async () => {
+    fetchMock.mockResolvedValue(reply(200));
+    await expect(apiRequest('/auth/me')).rejects.toMatchObject({ status: 200, message: expect.stringMatching(/could not be read/) });
   });
 
   it("says the server can't be reached when the request fails", async () => {

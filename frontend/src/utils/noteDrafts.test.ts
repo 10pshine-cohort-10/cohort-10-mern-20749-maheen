@@ -1,7 +1,7 @@
 import { ApiError } from '../api/client';
 import { deleteNote, updateNote } from '../api/notes';
 import type { Note } from '../types/note';
-import { createNoteDrafts } from './noteDrafts';
+import { createNoteDrafts, keepLeftOver, takeLeftOver } from './noteDrafts';
 
 jest.mock('../api/notes');
 const updateMock = jest.mocked(updateNote);
@@ -65,6 +65,31 @@ describe('createNoteDrafts', () => {
     await expect(drafts.finish(7)).resolves.toBeNull();
     expect(updateMock).toHaveBeenLastCalledWith(7, { title: 'Plan', content: '<p>keep me</p>' });
     expect(onStatus).toHaveBeenLastCalledWith(7, 'saved');
+  });
+
+  it('remembers why the backend refused a save, until the text changes', async () => {
+    updateMock.mockRejectedValueOnce(new ApiError('Note is too long', 400));
+    const { drafts } = setup();
+
+    drafts.change({ ...note, content: '<p>very long</p>' });
+    await drafts.finish(7);
+    expect(drafts.problemFor(7)).toBe('Note is too long');
+
+    drafts.change({ ...note, content: '<p>short</p>' });
+    expect(drafts.problemFor(7)).toBeUndefined();
+  });
+
+  it('gives back the unsaved text, and keeps left over text per account', async () => {
+    updateMock.mockRejectedValue(new ApiError('Log in again', 401));
+    const { drafts } = setup();
+
+    drafts.change({ ...note, content: '<p>not saved</p>' });
+    await drafts.finishAll();
+    keepLeftOver(1, drafts.unsavedNotes());
+
+    expect(takeLeftOver(2)).toEqual([]);
+    expect(takeLeftOver(1)).toEqual([{ ...note, content: '<p>not saved</p>' }]);
+    expect(takeLeftOver(1)).toEqual([]);
   });
 
   it('sends one request at a time and saves what was typed during it', async () => {

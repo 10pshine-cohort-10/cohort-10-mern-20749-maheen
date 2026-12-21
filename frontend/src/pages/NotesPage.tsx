@@ -5,10 +5,11 @@ import { createNote, getNote, listNotes } from '../api/notes';
 import { Button } from '../components/Button';
 import { NoteEditor } from '../components/NoteEditor';
 import { NotesSidebar } from '../components/NotesSidebar';
+import { useAuth } from '../hooks/useAuth';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type { Note } from '../types/note';
 import { errorMessage } from '../utils/errorMessage';
-import { createNoteDrafts, UNTITLED, type SaveStatus } from '../utils/noteDrafts';
+import { createNoteDrafts, keepLeftOver, takeLeftOver, UNTITLED, type SaveStatus } from '../utils/noteDrafts';
 import styles from './NotesPage.module.css';
 
 // what came back for the open note. it is always loaded fresh, the copy in the list can be old
@@ -24,6 +25,8 @@ interface OpenedNote {
 export function NotesPage() {
   const { noteId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const userId = user?.id ?? 0;
   const parsedId = Number(noteId);
   const selectedId = noteId && Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
 
@@ -106,6 +109,15 @@ export function NotesPage() {
     };
   }, [selectedId, openKey, drafts]);
 
+  // if this page closed with text that couldn't be saved (the login ran out, or another tab
+  // logged out), it comes back here after logging in again and gets saved
+  useEffect(() => {
+    takeLeftOver(userId).forEach(drafts.change);
+    return () => {
+      void drafts.finishAll().then(() => keepLeftOver(userId, drafts.unsavedNotes()));
+    };
+  }, [userId, drafts]);
+
   // closing the tab with unsaved changes asks first
   useEffect(() => {
     function warn(event: BeforeUnloadEvent): void {
@@ -184,6 +196,7 @@ export function NotesPage() {
             key={current.id}
             note={current.note}
             status={statuses[current.id] ?? 'saved'}
+            saveProblem={drafts.problemFor(current.id)}
             isNew={current.id === newId}
             onChange={drafts.change}
             onRetry={() => void drafts.finish(current.id)}
