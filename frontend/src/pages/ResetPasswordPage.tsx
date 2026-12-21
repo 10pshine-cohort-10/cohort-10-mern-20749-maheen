@@ -35,8 +35,7 @@ export function ResetPasswordPage() {
     setSubmitting(true);
     try {
       await resetPassword(token, password);
-      // the backend ends every login on a reset and clears this browser's cookie itself,
-      // so we only need to forget the user here, no second request
+      // the backend clears this browser's cookie itself, so we only need to forget the user here
       forgetUser();
       setDone(true);
     } catch (err) {
@@ -56,7 +55,7 @@ export function ResetPasswordPage() {
 
   if (done) {
     return (
-      <AuthLayout title="Password updated" subtitle="You've been logged out everywhere. Log in with your new password.">
+      <AuthLayout title="Password updated" subtitle="Your password has been changed. Log in with your new password.">
         <Link to="/login">Log in</Link>
       </AuthLayout>
     );

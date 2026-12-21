@@ -14,6 +14,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [status, setStatus] = useState<SessionStatus>('checking');
   // goes up every time the logged in user changes, so a slow /me answer from before can't undo it
   const version = useRef(0);
+  // true while a logout request is on its way, so the account check leaves the page alone
+  const leaving = useRef(false);
 
   // the login cookie is httpOnly, so javascript can't read it. ask the backend who we are instead
   const checkSession = useCallback((): Promise<void> => {
@@ -53,6 +55,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const userId = user?.id ?? null;
   useEffect(() => {
     function checkAccount(): void {
+      if (leaving.current) return;
       const mine = ++version.current;
       authApi.getCurrentUser().then(
         (current) => {
@@ -86,7 +89,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // only forget the user once the backend has really cleared the cookie.
   // if the request fails the error goes back to the page, so it can say so
-  const logout = useCallback(() => authApi.logout().then(() => signedIn(null)), [signedIn]);
+  const logout = useCallback(() => {
+    leaving.current = true;
+    return authApi
+      .logout()
+      .then(() => signedIn(null))
+      .finally(() => {
+        leaving.current = false;
+      });
+  }, [signedIn]);
 
   const forgetUser = useCallback(() => signedIn(null), [signedIn]);
 

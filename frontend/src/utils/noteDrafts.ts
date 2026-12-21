@@ -1,4 +1,3 @@
-import { ApiError } from '../api/client';
 import { deleteNote, updateNote } from '../api/notes';
 import type { Note } from '../types/note';
 
@@ -107,12 +106,9 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     // wait for a save that is already running, so its answer can't bring the note back
     const running = drafts.get(id)?.running ?? Promise.resolve();
     const removal = running
+      // a 404 is an error here too: the backend says the same for someone else's note,
+      // so it doesn't prove the note is gone and the unsaved text is kept
       .then(() => deleteNote(id))
-      .catch((err: unknown) => {
-        // already deleted somewhere else, that's what we wanted anyway
-        if (err instanceof ApiError && err.status === 404) return;
-        throw err;
-      })
       .then(() => {
         window.clearTimeout(drafts.get(id)?.timer);
         drafts.delete(id);
