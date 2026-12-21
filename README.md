@@ -55,6 +55,7 @@ someone else's note id returns 404, the same as a note that doesn't exist.
 | GET | /api/notes/:id | | One note |
 | POST | /api/notes | `{ title, content }` | `content` is html from the editor, unsafe tags/attributes are removed |
 | PUT | /api/notes/:id | `{ title, content, version? }` | Replaces title and content. With `version` (from the note you started editing), it returns 409 if the note was saved somewhere else since then |
+| PATCH | /api/notes/:id/star | `{ starred }` | Stars or unstars a note. Keeps its version and edited time |
 | DELETE | /api/notes/:id | | 204 on success |
 
 Every note has a `version` that goes up on each save. The app sends it, so two tabs can't
@@ -107,6 +108,9 @@ What the app does:
 - on phones the list and the open note are separate screens
 - live updates with Socket.IO: a note changed, added or deleted in one tab or device shows up in
   your other open tabs straight away. if you have unsaved edits there, the editor asks which text to keep
+- notes show as clear round tiles. star one and it gets a color (lilac, lime or black).
+  opening a note grows its tile into a popup, close it with the x or Esc
+- the sidebar can be hidden on bigger screens
 - export a note as Markdown or plain text, or print it / save it as a pdf (the download
   button above the note). the profile page can download every note as one Markdown file
 - a profile page (click your name in the sidebar) to change your name or password.

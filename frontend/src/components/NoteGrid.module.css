@@ -34,48 +34,58 @@
   list-style: none;
 }
 
-.card {
+.item {
   position: relative;
+}
+
+.card {
   display: flex;
   flex-direction: column;
   gap: 8px;
   aspect-ratio: 1;
   padding: 18px 18px 16px;
   overflow: hidden;
-  border: 1px solid rgb(18 18 18 / 10%);
-  border-radius: 26px;
+  border-radius: 28px;
   color: var(--ink);
   font-weight: 400;
   text-decoration: none;
-  box-shadow: 0 1px 2px rgb(18 18 18 / 4%), 0 12px 28px -18px rgb(18 18 18 / 35%);
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .card:hover {
-  box-shadow: 0 2px 4px rgb(18 18 18 / 6%), 0 18px 36px -16px rgb(18 18 18 / 40%);
   transform: translateY(-3px);
 }
 
-.plain {
-  background: rgb(255 255 255 / 82%);
-  backdrop-filter: blur(12px);
+/* a clear bubble: frosted glass, the light behind shows through */
+.clear {
+  border: 1px solid rgb(255 255 255 / 85%);
+  background: rgb(255 255 255 / 42%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 12px 30px -18px rgb(18 18 18 / 30%);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+
+.lilac,
+.lime,
+.dark {
+  border: 1px solid transparent;
+  box-shadow: 0 14px 30px -18px rgb(18 18 18 / 45%);
+}
+
+.lilac {
+  background: #e2d6ff;
+}
+
+.lime {
+  background: #edf6a8;
 }
 
 .dark {
-  border-color: transparent;
   background: var(--ink);
   color: #fff;
 }
 
-.lilac {
-  background: #ebe3ff;
-}
-
-.lime {
-  background: #f3f9c9;
-}
-
 .cardTitle {
+  padding-right: 28px;
   font-family: var(--font-display);
   font-size: 1.125rem;
   font-weight: 600;
@@ -99,13 +109,47 @@
   align-self: flex-start;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgb(18 18 18 / 8%);
+  background: rgb(18 18 18 / 7%);
   font-size: 0.75rem;
   font-weight: 500;
 }
 
 .dark .date {
   background: rgb(255 255 255 / 16%);
+}
+
+.star {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(18 18 18 / 35%);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.star:hover {
+  background: rgb(18 18 18 / 8%);
+  color: var(--ink);
+}
+
+.star[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+/* the star sits on the tile, so on a dark tile it is light */
+.item:has(.dark) .star {
+  color: var(--lime);
+}
+
+.item:has(.dark) .star:hover {
+  background: rgb(255 255 255 / 14%);
 }
 
 @media (prefers-reduced-motion: reduce) {

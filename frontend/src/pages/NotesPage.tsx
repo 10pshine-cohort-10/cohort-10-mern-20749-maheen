@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ApiError } from '../api/client';
-import { createNote, getNote, listNotes } from '../api/notes';
+import { createNote, getNote, listNotes, starNote } from '../api/notes';
 import { Button } from '../components/Button';
+import { Icon } from '../components/Icon';
 import { NoteEditor } from '../components/NoteEditor';
 import { NoteGrid } from '../components/NoteGrid';
+import { NoteModal } from '../components/NoteModal';
 import { NotesSidebar } from '../components/NotesSidebar';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useLiveNotes } from '../hooks/useLiveNotes';
 import type { Note } from '../types/note';
 import { errorMessage } from '../utils/errorMessage';
+import { noteColor, transitionName } from '../utils/noteColor';
+import { withTransition } from '../utils/viewTransition';
 import { createNoteDrafts, UNTITLED, type SaveStatus } from '../utils/noteDrafts';
 import styles from './NotesPage.module.css';
 
@@ -46,6 +50,8 @@ export function NotesPage() {
   const [creating, setCreating] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  // the sidebar can be hidden on bigger screens, and stays that way after a reload
+  const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem('sidebar') !== 'hidden');
 
   const [statuses, setStatuses] = useState<Record<number, SaveStatus>>({});
   const [drafts] = useState(() =>
@@ -156,7 +162,7 @@ export function NotesPage() {
         refreshList();
         setOpened({ id: note.id, note });
         setNewId(note.id);
-        navigate(`/notes/${note.id}`);
+        withTransition(() => navigate(`/notes/${note.id}`));
       })
       .catch((err: unknown) => setCreateError(`Couldn't create a note. ${errorMessage(err)}`))
       .finally(() => setCreating(false));
@@ -171,6 +177,30 @@ export function NotesPage() {
     });
   }
 
+  // the star shows at once, and goes back if the server says no
+  function handleStar(note: Note): void {
+    const starred = !note.starred;
+    const show = (value: boolean): void => {
+      setNotes((list) => list.map((item) => (item.id === note.id ? { ...item, starred: value } : item)));
+      setOpened((open) => (open?.id === note.id && open.note ? { ...open, note: { ...open.note, starred: value } } : open));
+    };
+    show(starred);
+    setCreateError(null);
+    starNote(note.id, starred).catch((err: unknown) => {
+      show(!starred);
+      setCreateError(`Couldn't star the note. ${errorMessage(err)}`);
+    });
+  }
+
+  function showSidebar(open: boolean): void {
+    setSidebarOpen(open);
+    localStorage.setItem('sidebar', open ? 'shown' : 'hidden');
+  }
+
+  function closeNote(): void {
+    withTransition(() => navigate('/'));
+  }
+
   function retryList(): void {
     setLoadError(null);
     setLoading(true);
@@ -178,7 +208,11 @@ export function NotesPage() {
   }
 
   return (
-    <div className={styles.layout} data-view={selectedId === null ? 'list' : 'note'}>
+    <div
+      className={styles.layout}
+      data-view={selectedId === null ? 'list' : 'note'}
+      data-sidebar={sidebarOpen ? 'shown' : 'hidden'}
+    >
       <NotesSidebar
         notes={notes}
         total={total}
@@ -197,44 +231,31 @@ export function NotesPage() {
         onShowMore={() => setPages((count) => count + 1)}
         onSaveAll={drafts.finishAll}
         onLoggingOut={setLoggingOut}
+        onHide={() => showSidebar(false)}
       />
 
       {/* no typing while logging out, that text could not be saved anymore */}
       <main className={styles.main} inert={loggingOut}>
-        {current?.note ? (
-          <NoteEditor
-            key={`${current.id}-${openKey}-${liveKey}`}
-            note={current.note}
-            status={statuses[current.id] ?? 'saved'}
-            isNew={current.id === newId}
-            onChange={drafts.change}
-            onRetry={() => void drafts.finish(current.id)}
-            onKeepMine={() => void drafts.keepMine(current.id)}
-            onReload={() => {
-              drafts.discard(current.id);
-              setOpenKey((key) => key + 1);
-            }}
-            onDelete={() => handleDelete(current.id)}
-            onBack={() => navigate('/')}
+        {!sidebarOpen && (
+          <button
+            type="button"
+            className={styles.showSidebar}
+            onClick={() => showSidebar(true)}
+            aria-label="Show sidebar"
+            title="Show sidebar"
+          >
+            <Icon name="sidebar" size={20} />
+          </button>
+        )}
+        {notes.length > 0 ? (
+          <NoteGrid
+            notes={notes}
+            total={total}
+            openId={selectedId}
+            creating={creating}
+            onCreate={handleCreate}
+            onStar={handleStar}
           />
-        ) : current?.missing ? (
-          <div className={styles.empty}>
-            <h2>This note isn't here</h2>
-            <p>It may have been deleted.</p>
-            <Button variant="secondary" onClick={() => navigate('/')}>
-              Back to notes
-            </Button>
-          </div>
-        ) : current ? (
-          <div className={styles.empty}>
-            <h2>Couldn't open this note</h2>
-            <p>{current.error}</p>
-            <Button onClick={() => setOpenKey((key) => key + 1)}>Try again</Button>
-          </div>
-        ) : selectedId !== null ? (
-          <p className={styles.loading}>Opening note…</p>
-        ) : notes.length > 0 ? (
-          <NoteGrid notes={notes} total={total} creating={creating} onCreate={handleCreate} />
         ) : (
           <div className={styles.empty}>
             <h2>{!loading && !query ? 'Write your first note' : 'Pick a note to read'}</h2>
@@ -243,6 +264,51 @@ export function NotesPage() {
               New note
             </Button>
           </div>
+        )}
+
+        {selectedId !== null && (
+          <NoteModal
+            label={current?.note?.title ?? 'Note'}
+            color={current?.note ? noteColor(current.note) : 'clear'}
+            style={transitionName(selectedId)}
+            onClose={closeNote}
+          >
+            {current?.note ? (
+              <NoteEditor
+                key={`${current.id}-${openKey}-${liveKey}`}
+                note={current.note}
+                status={statuses[current.id] ?? 'saved'}
+                isNew={current.id === newId}
+                starred={current.note.starred}
+                onStar={() => current.note && handleStar(current.note)}
+                onChange={drafts.change}
+                onRetry={() => void drafts.finish(current.id)}
+                onKeepMine={() => void drafts.keepMine(current.id)}
+                onReload={() => {
+                  drafts.discard(current.id);
+                  setOpenKey((key) => key + 1);
+                }}
+                onDelete={() => handleDelete(current.id)}
+                onClose={closeNote}
+              />
+            ) : current?.missing ? (
+              <div className={styles.empty}>
+                <h2>This note isn't here</h2>
+                <p>It may have been deleted.</p>
+                <Button variant="secondary" onClick={closeNote}>
+                  Back to notes
+                </Button>
+              </div>
+            ) : current ? (
+              <div className={styles.empty}>
+                <h2>Couldn't open this note</h2>
+                <p>{current.error}</p>
+                <Button onClick={() => setOpenKey((key) => key + 1)}>Try again</Button>
+              </div>
+            ) : (
+              <p className={styles.loading}>Opening note…</p>
+            )}
+          </NoteModal>
         )}
       </main>
     </div>

@@ -12,22 +12,26 @@
   gap: 12px;
   height: 56px;
   padding: 0 20px;
-  background: rgb(247 247 245 / 55%);
-  backdrop-filter: blur(20px) saturate(1.4);
+  background: transparent;
 }
 
-/* only needed on phones, where the list and the note are separate screens */
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: -6px;
-  padding: 6px;
+/* closes the popup, autosave keeps what was typed */
+.close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: -8px;
   border: 0;
-  background: none;
-  color: var(--accent);
-  font-weight: 500;
+  border-radius: 50%;
+  background: rgb(18 18 18 / 6%);
+  color: var(--ink);
   cursor: pointer;
+}
+
+.close:hover {
+  background: var(--ink);
+  color: #fff;
 }
 
 .actions {
@@ -133,7 +137,7 @@
   border: 0;
   background: none;
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+  font-size: clamp(1.875rem, 3.6vw, 2.5rem);
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.05;
@@ -157,10 +161,6 @@
 }
 
 @media (min-width: 760px) {
-  .back {
-    display: none;
-  }
-
   .bar {
     padding: 0 32px;
   }
@@ -183,7 +183,8 @@
 }
 
 .plain:hover,
-.plain[aria-expanded='true'] {
+.plain[aria-expanded='true'],
+.plain[aria-pressed='true'] {
   background: var(--lime);
   color: var(--ink);
 }

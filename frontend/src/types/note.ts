@@ -3,6 +3,7 @@ export interface Note {
   title: string;
   content: string; // html, already cleaned by the backend
   version: number; // goes up on every save
+  starred: boolean;
   createdAt: string;
   updatedAt: string;
 }

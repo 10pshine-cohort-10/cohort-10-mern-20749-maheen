@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../hooks/useAuth';
 import type { Note } from '../types/note';
 import { errorMessage } from '../utils/errorMessage';
+import { noteColor } from '../utils/noteColor';
 import { formatNoteDate, notePreview } from '../utils/noteText';
+import { transitionClick } from '../utils/viewTransition';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import styles from './NotesSidebar.module.css';
@@ -28,6 +30,8 @@ interface NotesSidebarProps {
   // gives back false if something couldn't be saved
   onSaveAll: () => Promise<boolean>;
   onLoggingOut: (value: boolean) => void;
+  // hides the sidebar on bigger screens
+  onHide?: () => void;
 }
 
 export function NotesSidebar({
@@ -48,11 +52,17 @@ export function NotesSidebar({
   onShowMore,
   onSaveAll,
   onLoggingOut,
+  onHide,
 }: NotesSidebarProps) {
   return (
     <aside className={styles.sidebar}>
       <div className={styles.top}>
         <Logo />
+        {onHide && (
+          <button type="button" className={styles.toggle} onClick={onHide} aria-label="Hide sidebar" title="Hide sidebar">
+            <Icon name="sidebar" size={20} />
+          </button>
+        )}
       </div>
 
       <div className={styles.heading}>
@@ -136,17 +146,22 @@ export function NotesSidebar({
 
 function NoteRow({ note, number, selected }: { note: Note; number: number; selected: boolean }) {
   const preview = notePreview(note.content);
+  const navigate = useNavigate();
 
   return (
     <Link
       to={`/notes/${note.id}`}
+      onClick={(event) => transitionClick(event, () => navigate(`/notes/${note.id}`))}
       className={`${styles.row} ${selected ? styles.selected : ''}`}
       aria-current={selected ? 'page' : undefined}
     >
       <span className={styles.rowNumber} aria-hidden="true">
         {String(number).padStart(2, '0')}
       </span>
-      <span className={styles.rowTitle}>{note.title}</span>
+      <span className={styles.rowTitle}>
+        {note.title}
+        {note.starred && <span className={`${styles.dot} ${styles[noteColor(note)]}`} aria-label="Starred" />}
+      </span>
       <span className={styles.rowMeta}>
         <span className={styles.rowDate}>{formatNoteDate(note.updatedAt)}</span>
         <span className={styles.rowPreview}>{preview || 'No additional text'}</span>

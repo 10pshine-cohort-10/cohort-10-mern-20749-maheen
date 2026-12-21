@@ -313,3 +313,49 @@
 .logout:disabled {
   opacity: 0.5;
 }
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.lilac {
+  background: #b89cf5;
+}
+
+.lime {
+  background: #cfe33a;
+}
+
+.dark {
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 70%);
+}
+
+.toggle {
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: rgb(18 18 18 / 7%);
+  color: var(--ink);
+}
+
+/* phones have no side by side view, so there is nothing to hide there */
+@media (min-width: 760px) {
+  .toggle {
+    display: grid;
+  }
+}

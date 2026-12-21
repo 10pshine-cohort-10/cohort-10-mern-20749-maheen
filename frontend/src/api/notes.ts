@@ -46,3 +46,7 @@ export function updateNote(id: number, body: NoteBody): Promise<Note> {
 export function deleteNote(id: number): Promise<void> {
   return apiRequest<void>(`/notes/${id}`, 'DELETE');
 }
+
+export function starNote(id: number, starred: boolean): Promise<Note> {
+  return apiRequest<NoteResponse>(`/notes/${id}/star`, 'PATCH', { starred }).then((data) => data.note);
+}

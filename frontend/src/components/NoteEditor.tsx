@@ -17,7 +17,9 @@ interface NoteEditorProps {
   onKeepMine: () => void;
   onReload: () => void;
   onDelete: () => Promise<void>;
-  onBack: () => void;
+  onClose: () => void;
+  starred: boolean;
+  onStar: () => void;
 }
 
 const statusText: Record<SaveStatus, string> = {
@@ -29,7 +31,19 @@ const statusText: Record<SaveStatus, string> = {
 };
 
 // the page gives this a key of note.id, so opening another note starts a fresh editor
-export function NoteEditor({ note, status, isNew, onChange, onRetry, onKeepMine, onReload, onDelete, onBack }: NoteEditorProps) {
+export function NoteEditor({
+  note,
+  status,
+  isNew,
+  onChange,
+  onRetry,
+  onKeepMine,
+  onReload,
+  onDelete,
+  onClose,
+  starred,
+  onStar,
+}: NoteEditorProps) {
   const [title, setTitle] = useState(note.title);
   const [confirming, setConfirming] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -96,9 +110,8 @@ export function NoteEditor({ note, status, isNew, onChange, onRetry, onKeepMine,
   return (
     <article className={styles.editor}>
       <header className={styles.bar}>
-        <button type="button" className={styles.back} onClick={onBack} aria-label="Back to notes">
-          <Icon name="back" size={20} />
-          Notes
+        <button type="button" className={styles.close} onClick={onClose} aria-label="Close note" title="Close (Esc)">
+          <Icon name="close" size={20} />
         </button>
 
         <div className={styles.actions}>
@@ -122,6 +135,17 @@ export function NoteEditor({ note, status, isNew, onChange, onRetry, onKeepMine,
               {statusText[status]}
             </span>
           )}
+
+          <button
+            type="button"
+            className={styles.plain}
+            onClick={onStar}
+            aria-pressed={starred}
+            aria-label={starred ? 'Unstar note' : 'Star note'}
+            title={starred ? 'Unstar' : 'Star'}
+          >
+            <Icon name="star" filled={starred} />
+          </button>
 
           <div className={styles.menuWrap} ref={menuRef}>
             <button

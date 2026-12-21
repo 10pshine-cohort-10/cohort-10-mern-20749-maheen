@@ -7,7 +7,7 @@ jest.mock('../api/notes');
 const updateMock = jest.mocked(updateNote);
 const deleteMock = jest.mocked(deleteNote);
 
-const note: Note = { id: 7, title: 'Plan', content: '<p>old</p>', version: 1, createdAt: '', updatedAt: '' };
+const note: Note = { id: 7, title: 'Plan', content: '<p>old</p>', version: 1, starred: false, createdAt: '', updatedAt: '' };
 
 function setup() {
   const onStatus = jest.fn();

@@ -53,7 +53,7 @@ describe('ProfilePage', () => {
 
 jest.mock('../api/notes', () => ({
   listNotes: jest.fn().mockResolvedValue({
-    notes: [{ id: 1, title: 'Trip', content: '<p>pack</p>', version: 1, createdAt: '', updatedAt: '' }],
+    notes: [{ id: 1, title: 'Trip', content: '<p>pack</p>', version: 1, starred: false, createdAt: '', updatedAt: '' }],
     total: 1,
   }),
 }));

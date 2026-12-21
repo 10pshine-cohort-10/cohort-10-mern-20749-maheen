@@ -1,28 +1,33 @@
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { Note } from '../types/note';
+import { noteColor, transitionName } from '../utils/noteColor';
 import { formatNoteDate, notePreview } from '../utils/noteText';
+import { transitionClick } from '../utils/viewTransition';
 import { Button } from './Button';
+import { Icon } from './Icon';
 import styles from './NoteGrid.module.css';
 
 interface NoteGridProps {
   notes: Note[];
   total: number;
+  // the open note. its tile has become the popup, so it gives up its transition name
+  openId: number | null;
   creating: boolean;
   onCreate: () => void;
+  onStar: (note: Note) => void;
 }
 
-// every few cards get a different look, so the wall of notes is easier to scan
-const looks = [styles.plain, styles.lilac, styles.dark, styles.lime, styles.plain, styles.lilac, styles.plain];
+// the home screen on bigger screens: every note is a round tile
+export function NoteGrid({ notes, total, openId, creating, onCreate, onStar }: NoteGridProps) {
+  const navigate = useNavigate();
 
-// the home screen on bigger screens: all notes as cards of different heights
-export function NoteGrid({ notes, total, creating, onCreate }: NoteGridProps) {
   return (
     <div className={styles.wrap}>
       <header className={styles.header}>
         <div>
           <h2 className={styles.title}>Your notes</h2>
           <p className={styles.count}>
-            {total} {total === 1 ? 'note' : 'notes'}, newest first
+            {total} {total === 1 ? 'note' : 'notes'}, star one to give it a color
           </p>
         </div>
         <Button onClick={onCreate} loading={creating}>
@@ -31,15 +36,30 @@ export function NoteGrid({ notes, total, creating, onCreate }: NoteGridProps) {
       </header>
 
       <ul className={styles.grid}>
-        {notes.map((note, index) => {
+        {notes.map((note) => {
           const preview = notePreview(note.content);
           return (
-            <li key={note.id}>
-              <Link to={`/notes/${note.id}`} className={`${styles.card} ${looks[index % looks.length]}`}>
+            <li key={note.id} className={styles.item}>
+              <Link
+                to={`/notes/${note.id}`}
+                onClick={(event) => transitionClick(event, () => navigate(`/notes/${note.id}`))}
+                className={`${styles.card} ${styles[noteColor(note)]}`}
+                style={note.id === openId ? undefined : transitionName(note.id)}
+              >
                 <span className={styles.cardTitle}>{note.title}</span>
                 {preview && <span className={styles.preview}>{preview}</span>}
                 <span className={styles.date}>{formatNoteDate(note.updatedAt)}</span>
               </Link>
+              <button
+                type="button"
+                className={styles.star}
+                onClick={() => onStar(note)}
+                aria-pressed={note.starred}
+                aria-label={note.starred ? `Unstar ${note.title}` : `Star ${note.title}`}
+                title={note.starred ? 'Unstar' : 'Star'}
+              >
+                <Icon name="star" size={16} filled={note.starred} />
+              </button>
             </li>
           );
         })}
