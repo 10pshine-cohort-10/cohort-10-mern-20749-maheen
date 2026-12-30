@@ -3,8 +3,11 @@
 export function notePreview(html: string): string {
   if (!html) return '';
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  // put a space between blocks, otherwise "<p>one</p><p>two</p>" becomes "onetwo"
-  doc.querySelectorAll('p, h1, h2, h3, li, blockquote, pre, br').forEach((el) => el.append(' '));
+  // put a space around blocks, otherwise "<p>one</p><p>two</p>" becomes "onetwo"
+  doc.querySelectorAll('p, h1, h2, h3, li, blockquote, pre, br').forEach((el) => {
+    el.before(' ');
+    el.after(' ');
+  });
   return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 

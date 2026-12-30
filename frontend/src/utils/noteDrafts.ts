@@ -1,3 +1,4 @@
+import { ApiError } from '../api/client';
 import { deleteNote, updateNote } from '../api/notes';
 import type { Note } from '../types/note';
 
@@ -10,6 +11,7 @@ interface Draft {
   note: Note; // the note with the text that is on screen
   dirty: boolean; // has changes that were not sent yet
   failed: boolean;
+  problem?: string; // why the backend refused it, when trying again won't help
   running: Promise<void> | null; // the save request that is on its way
   timer?: number;
 }
@@ -20,6 +22,20 @@ interface NoteDraftsOptions {
 }
 
 export type NoteDrafts = ReturnType<typeof createNoteDrafts>;
+
+// text that was still unsaved when the notes page closed, for example because the login ran out.
+// kept per account, so it only comes back when the same user logs in again
+const leftOver = new Map<number, Note[]>();
+
+export function keepLeftOver(userId: number, notes: Note[]): void {
+  if (notes.length > 0) leftOver.set(userId, notes);
+}
+
+export function takeLeftOver(userId: number): Note[] {
+  const notes = leftOver.get(userId) ?? [];
+  leftOver.delete(userId);
+  return notes;
+}
 
 // holds text that isn't saved yet and does the autosave. it lives in the notes page and not in the
 // editor, so the text is still here if a save fails after the user opened another note
@@ -39,6 +55,7 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     draft.note = note;
     draft.dirty = true;
     draft.failed = false;
+    draft.problem = undefined;
     drafts.set(note.id, draft);
     onStatus(note.id, 'unsaved');
     schedule(note.id);
@@ -69,11 +86,13 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
         }
         onSaved(saved);
       },
-      () => {
+      (err: unknown) => {
         // keep the text and let the user retry, instead of retrying forever on our own
         draft.running = null;
         draft.dirty = true;
         draft.failed = true;
+        // a 400 (like "Note is too long") fails the same way every time, so say why
+        draft.problem = err instanceof ApiError && err.status === 400 ? err.message : undefined;
         onStatus(id, 'error');
       }
     );
@@ -123,5 +142,13 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     return removal;
   }
 
-  return { change, finish, finishAll, remove, hasUnsaved: () => drafts.size > 0 };
+  return {
+    change,
+    finish,
+    finishAll,
+    remove,
+    hasUnsaved: () => drafts.size > 0,
+    problemFor: (id: number) => drafts.get(id)?.problem,
+    unsavedNotes: () => [...drafts.values()].map((draft) => draft.note),
+  };
 }

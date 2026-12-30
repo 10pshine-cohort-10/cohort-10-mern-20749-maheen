@@ -42,6 +42,12 @@
   font-size: 0.8125rem;
 }
 
+.problem {
+  color: var(--danger);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
 .retry {
   padding: 0;
   border: 0;

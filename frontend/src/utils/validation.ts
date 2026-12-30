@@ -3,10 +3,14 @@
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MIN_PASSWORD_LENGTH = 8;
+// same limit as the backend. checked before the pattern, so a huge input can't make it slow
+const MAX_EMAIL_LENGTH = 255;
 
 export function emailError(email: string): string | null {
-  if (!email.trim()) return 'Enter your email';
-  if (!EMAIL_PATTERN.test(email.trim())) return 'Enter a valid email, like name@example.com';
+  const value = email.trim();
+  if (!value) return 'Enter your email';
+  if (value.length > MAX_EMAIL_LENGTH) return 'Email is too long';
+  if (!EMAIL_PATTERN.test(value)) return 'Enter a valid email, like name@example.com';
   return null;
 }
 
