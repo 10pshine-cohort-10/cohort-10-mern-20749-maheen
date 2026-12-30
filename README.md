@@ -106,3 +106,15 @@ and run in jsdom, so no browser or backend is needed.
 
     npm test
     npm run test:coverage     # also writes coverage/lcov.info
+
+## Code quality (SonarCloud)
+
+The repo is checked by SonarCloud, the online version of SonarQube:
+https://sonarcloud.io/project/overview?id=maheheen_cohort-10-mern-20749-maheen
+
+It looks for bugs, security problems, code smells and copied code in `backend/src` and
+`frontend/src`, and the quality gate has to pass. The settings are in `sonar-project.properties`.
+Test files are counted as tests, not as app code.
+
+Coverage is written to `backend/coverage/lcov.info` and `frontend/coverage/lcov.info` by
+`npm run test:coverage` in each folder, and the properties file points SonarCloud at both.
