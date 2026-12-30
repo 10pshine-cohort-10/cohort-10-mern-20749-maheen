@@ -25,6 +25,7 @@ export function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    setFormError(null);
     const errors = {
       email: emailError(email) ?? undefined,
       password: password ? undefined : 'Enter your password',
@@ -32,7 +33,6 @@ export function LoginPage() {
     setFieldErrors(errors);
     if (errors.email || errors.password) return;
 
-    setFormError(null);
     setSubmitting(true);
     try {
       await login(email.trim(), password);
@@ -58,6 +58,7 @@ export function LoginPage() {
         {formError && <Alert tone="error">{formError}</Alert>}
         <TextField
           label="Email"
+          required
           type="email"
           autoComplete="email"
           placeholder="name@example.com"
@@ -68,6 +69,7 @@ export function LoginPage() {
         />
         <TextField
           label="Password"
+          required
           type="password"
           autoComplete="current-password"
           value={password}

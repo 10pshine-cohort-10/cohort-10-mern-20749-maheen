@@ -24,6 +24,7 @@ export function ResetPasswordPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    setFormError(null);
     const errors = {
       password: newPasswordError(password) ?? undefined,
       confirm: confirm === password ? undefined : "The passwords don't match",
@@ -31,12 +32,10 @@ export function ResetPasswordPage() {
     setFieldErrors(errors);
     if (errors.password || errors.confirm) return;
 
-    setFormError(null);
     setSubmitting(true);
     try {
       await resetPassword(token, password);
-      // the backend ends every login on a reset and clears this browser's cookie itself,
-      // so we only need to forget the user here, no second request
+      // the backend clears this browser's cookie itself, so we only need to forget the user here
       forgetUser();
       setDone(true);
     } catch (err) {
@@ -56,7 +55,7 @@ export function ResetPasswordPage() {
 
   if (done) {
     return (
-      <AuthLayout title="Password updated" subtitle="You've been logged out everywhere. Log in with your new password.">
+      <AuthLayout title="Password updated" subtitle="Your password has been changed. Log in with your new password.">
         <Link to="/login">Log in</Link>
       </AuthLayout>
     );
@@ -72,6 +71,7 @@ export function ResetPasswordPage() {
         {formError && <Alert tone="error">{formError}</Alert>}
         <TextField
           label="New password"
+          required
           type="password"
           autoComplete="new-password"
           value={password}
@@ -82,6 +82,7 @@ export function ResetPasswordPage() {
         />
         <TextField
           label="Confirm new password"
+          required
           type="password"
           autoComplete="new-password"
           value={confirm}

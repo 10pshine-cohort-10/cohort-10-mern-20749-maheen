@@ -4,6 +4,8 @@ import { ApiError } from '../api/client';
 import type { User } from '../types/user';
 import { AuthContext, type AuthContextValue, type SessionStatus } from './authContext';
 
+const LOGOUT_WAIT_MS = 15_000;
+
 interface AuthProviderProps {
   children: ReactNode;
 }
@@ -14,6 +16,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [status, setStatus] = useState<SessionStatus>('checking');
   // goes up every time the logged in user changes, so a slow /me answer from before can't undo it
   const version = useRef(0);
+  // true while a logout request is on its way, so the account check leaves the page alone
+  const leaving = useRef(false);
 
   // the login cookie is httpOnly, so javascript can't read it. ask the backend who we are instead
   const checkSession = useCallback((): Promise<void> => {
@@ -42,16 +46,38 @@ export function AuthProvider({ children }: AuthProviderProps) {
     void checkSession();
   }, [checkSession]);
 
-  const retry = useCallback(() => {
-    setStatus('checking');
-    void checkSession();
-  }, [checkSession]);
-
   const signedIn = useCallback((next: User | null) => {
     version.current++;
     setUser(next);
     setStatus('ready');
   }, []);
+
+  // another tab can log out or log in as someone else, and the cookie is shared between tabs.
+  // so when the user comes back to this tab, check that it still shows the right account
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    function checkAccount(): void {
+      if (leaving.current) return;
+      const mine = ++version.current;
+      authApi.getCurrentUser().then(
+        (current) => {
+          if (mine === version.current && current.id !== userId) signedIn(current);
+        },
+        (err: unknown) => {
+          const loggedOut = err instanceof ApiError && err.status === 401;
+          if (mine === version.current && loggedOut) signedIn(null);
+        }
+      );
+    }
+    if (userId === null) return;
+    window.addEventListener('focus', checkAccount);
+    return () => window.removeEventListener('focus', checkAccount);
+  }, [userId, signedIn]);
+
+  const retry = useCallback(() => {
+    setStatus('checking');
+    void checkSession();
+  }, [checkSession]);
 
   const login = useCallback(
     (email: string, password: string) => authApi.login(email, password).then(signedIn),
@@ -65,7 +91,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // only forget the user once the backend has really cleared the cookie.
   // if the request fails the error goes back to the page, so it can say so
-  const logout = useCallback(() => authApi.logout().then(() => signedIn(null)), [signedIn]);
+  const logout = useCallback(() => {
+    // a focus check that started before this can't put the user back while logging out
+    version.current++;
+    leaving.current = true;
+    // if the request never comes back, stop waiting so the focus check works again
+    const giveUp = window.setTimeout(() => {
+      leaving.current = false;
+    }, LOGOUT_WAIT_MS);
+    return authApi
+      .logout()
+      .then(() => signedIn(null))
+      .finally(() => {
+        window.clearTimeout(giveUp);
+        leaving.current = false;
+      });
+  }, [signedIn]);
 
   const forgetUser = useCallback(() => signedIn(null), [signedIn]);
 
