@@ -79,3 +79,20 @@ a:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* printing a note: hide the sidebar and the editor toolbar, keep the page white */
+@media print {
+  :root {
+    background: #fff;
+  }
+
+  aside,
+  [role='toolbar'] {
+    display: none !important;
+  }
+
+  main {
+    height: auto !important;
+    overflow: visible !important;
+  }
+}

@@ -98,6 +98,8 @@ What the app does:
   built on the browser's own editing, so there is no editor library to install
 - notes save on their own while you type. if saving fails, the text stays and you can retry
 - on phones the list and the open note are separate screens
+- export a note as Markdown or plain text, or print it / save it as a pdf (the download
+  button above the note). the profile page can download every note as one Markdown file
 - a profile page (click your name in the sidebar) to change your name or password.
   changing the password logs you out on other devices, but not in this browser
 

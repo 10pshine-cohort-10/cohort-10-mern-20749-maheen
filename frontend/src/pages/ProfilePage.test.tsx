@@ -50,3 +50,26 @@ describe('ProfilePage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Your current password is not right');
   });
 });
+
+jest.mock('../api/notes', () => ({
+  listNotes: jest.fn().mockResolvedValue({
+    notes: [{ id: 1, title: 'Trip', content: '<p>pack</p>', version: 1, createdAt: '', updatedAt: '' }],
+    total: 1,
+  }),
+}));
+jest.mock('../utils/exportNote', () => ({
+  ...jest.requireActual('../utils/exportNote'),
+  downloadText: jest.fn(),
+}));
+
+describe('ProfilePage download', () => {
+  it('downloads every note as one markdown file', async () => {
+    const { downloadText } = jest.requireMock('../utils/exportNote');
+    renderWithAuth(<ProfilePage />, { path: '/profile', auth: fakeAuth({ user }) });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Download all notes' }));
+
+    expect(await screen.findByText('Downloaded 1 note.')).toBeInTheDocument();
+    expect(downloadText).toHaveBeenCalledWith('my-notes.md', '# Trip\n\npack\n', 'text/markdown');
+  });
+});
