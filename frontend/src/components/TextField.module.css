@@ -19,7 +19,7 @@
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: rgb(255 255 255 / 85%);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -33,7 +33,7 @@
 
 .input:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--ink);
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
 

@@ -5,12 +5,13 @@ import {
   deleteNoteHandler,
   getNoteHandler,
   listNotesHandler,
+  starNoteHandler,
   updateNoteHandler,
 } from '../controllers/noteController';
 import { requireAuth } from '../middleware/requireAuth';
 import { AppError } from '../utils/AppError';
 import { validateBody } from '../middleware/validateBody';
-import { noteBodySchema } from '../validators/noteSchemas';
+import { noteBodySchema, starBodySchema } from '../validators/noteSchemas';
 
 export const noteRouter: Router = Router();
 
@@ -33,4 +34,5 @@ noteRouter.get('/', listNotesHandler);
 noteRouter.post('/', validateBody(noteBodySchema), createNoteHandler);
 noteRouter.get('/:id', getNoteHandler);
 noteRouter.put('/:id', validateBody(noteBodySchema), updateNoteHandler);
+noteRouter.patch('/:id/star', validateBody(starBodySchema), starNoteHandler);
 noteRouter.delete('/:id', deleteNoteHandler);

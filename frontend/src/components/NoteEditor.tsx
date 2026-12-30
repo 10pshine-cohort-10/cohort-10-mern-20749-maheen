@@ -19,7 +19,9 @@ interface NoteEditorProps {
   onKeepMine: () => void;
   onReload: () => void;
   onDelete: () => Promise<void>;
-  onBack: () => void;
+  onClose: () => void;
+  starred: boolean;
+  onStar: () => void;
 }
 
 const statusText: Record<SaveStatus, string> = {
@@ -31,7 +33,20 @@ const statusText: Record<SaveStatus, string> = {
 };
 
 // the page gives this a key of note.id, so opening another note starts a fresh editor
-export function NoteEditor({ note, status, saveProblem, isNew, onChange, onRetry, onKeepMine, onReload, onDelete, onBack }: NoteEditorProps) {
+export function NoteEditor({
+  note,
+  status,
+  saveProblem,
+  isNew,
+  onChange,
+  onRetry,
+  onKeepMine,
+  onReload,
+  onDelete,
+  onClose,
+  starred,
+  onStar,
+}: NoteEditorProps) {
   const [title, setTitle] = useState(note.title);
   const [confirming, setConfirming] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -74,8 +89,16 @@ export function NoteEditor({ note, status, saveProblem, isNew, onChange, onRetry
     const current = { title: text.current.title.trim() || UNTITLED, content: text.current.content };
     if (kind === 'md') downloadText(fileName(current.title, 'md'), noteToMarkdown(current), 'text/markdown');
     if (kind === 'txt') downloadText(fileName(current.title, 'txt'), noteToText(current), 'text/plain');
-    // the print styles hide everything but the note, and the print window can save it as a pdf
-    if (kind === 'pdf') window.print();
+    if (kind === 'pdf') saveAsPdf(current.title);
+  }
+
+  // the browser makes the pdf from the page. the styles hide everything but the note, and the
+  // page title becomes the file name, so it is set to the note title while the window is open
+  function saveAsPdf(noteTitle: string): void {
+    const pageTitle = document.title;
+    document.title = fileName(noteTitle, 'pdf').replace(/\.pdf$/, '');
+    window.addEventListener('afterprint', () => (document.title = pageTitle), { once: true });
+    window.print();
   }
 
   function handleTitleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -98,9 +121,8 @@ export function NoteEditor({ note, status, saveProblem, isNew, onChange, onRetry
   return (
     <article className={styles.editor}>
       <header className={styles.bar}>
-        <button type="button" className={styles.back} onClick={onBack} aria-label="Back to notes">
-          <Icon name="back" size={20} />
-          Notes
+        <button type="button" className={styles.close} onClick={onClose} aria-label="Close note" title="Close (Esc)">
+          <Icon name="close" size={20} />
         </button>
 
         <div className={styles.actions}>
@@ -129,6 +151,17 @@ export function NoteEditor({ note, status, saveProblem, isNew, onChange, onRetry
             </span>
           )}
 
+          <button
+            type="button"
+            className={styles.plain}
+            onClick={onStar}
+            aria-pressed={starred}
+            aria-label={starred ? 'Unstar note' : 'Star note'}
+            title={starred ? 'Unstar' : 'Star'}
+          >
+            <Icon name="star" filled={starred} />
+          </button>
+
           <div className={styles.menuWrap} ref={menuRef}>
             <button
               type="button"
@@ -149,7 +182,7 @@ export function NoteEditor({ note, status, saveProblem, isNew, onChange, onRetry
                   Plain text (.txt)
                 </button>
                 <button type="button" role="menuitem" onClick={() => exportAs('pdf')}>
-                  Print or save as PDF
+                  PDF (.pdf)
                 </button>
               </div>
             )}

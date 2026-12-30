@@ -87,6 +87,13 @@ export function RichTextEditor({ initialHtml, onChange, placeholder = 'Start wri
     run('formatBlock', state.block === block ? 'p' : block);
   }
 
+  // back to a plain paragraph: leaves lists too, and drops a heading, quote or code block
+  function normalText(): void {
+    if (state.bullets) run('insertUnorderedList');
+    if (state.numbers) run('insertOrderedList');
+    run('formatBlock', 'p');
+  }
+
   function addLink(): void {
     const answer = window.prompt('Link address', 'https://');
     const url = answer?.trim();
@@ -115,6 +122,13 @@ export function RichTextEditor({ initialHtml, onChange, placeholder = 'Start wri
           <u>U</u>
         </ToolButton>
         <span className={styles.divider} />
+        <ToolButton
+          label="Normal text"
+          active={state.block === 'p' && !state.bullets && !state.numbers}
+          onClick={normalText}
+        >
+          <span className={styles.textTool}>Text</span>
+        </ToolButton>
         <ToolButton label="Title" active={state.block === 'h1'} onClick={() => toggleBlock('h1')}>
           H1
         </ToolButton>

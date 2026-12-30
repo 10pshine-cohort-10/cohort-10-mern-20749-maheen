@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../hooks/useAuth';
 import type { Note } from '../types/note';
 import { errorMessage } from '../utils/errorMessage';
+import { noteColor } from '../utils/noteColor';
 import { formatNoteDate, notePreview } from '../utils/noteText';
+import { transitionClick } from '../utils/viewTransition';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import styles from './NotesSidebar.module.css';
 
 interface NotesSidebarProps {
   notes: Note[];
+  total: number;
   hasMore: boolean;
   loading: boolean;
   loadError: string | null;
@@ -29,10 +32,15 @@ interface NotesSidebarProps {
   // gives back false if something couldn't be saved
   onSaveAll: () => Promise<boolean>;
   onLoggingOut: (value: boolean) => void;
+  // hides the sidebar on bigger screens
+  onHide?: () => void;
+  // true while a note is open in the popup, so the list can't be reached behind it
+  inert?: boolean;
 }
 
 export function NotesSidebar({
   notes,
+  total,
   hasMore,
   loading,
   loadError,
@@ -49,11 +57,27 @@ export function NotesSidebar({
   onShowMore,
   onSaveAll,
   onLoggingOut,
+  onHide,
+  inert = false,
 }: NotesSidebarProps) {
   return (
-    <aside className={styles.sidebar}>
+    <aside className={styles.sidebar} inert={inert}>
       <div className={styles.top}>
         <Logo />
+        {onHide && (
+          <button type="button" className={styles.toggle} onClick={onHide} aria-label="Hide sidebar" title="Hide sidebar">
+            <Icon name="sidebar" size={20} />
+          </button>
+        )}
+      </div>
+
+      <div className={styles.heading}>
+        <div>
+          <h1 className={styles.title}>{search.trim() ? 'Results' : 'All notes'}</h1>
+          <p className={styles.count}>
+            {loading ? '\u00a0' : `${total} ${total === 1 ? 'note' : 'notes'}`}
+          </p>
+        </div>
         <button
           type="button"
           className={styles.new}
@@ -111,9 +135,9 @@ export function NotesSidebar({
         ) : (
           <>
             <ul className={styles.items}>
-              {notes.map((note) => (
+              {notes.map((note, index) => (
                 <li key={note.id}>
-                  <NoteRow note={note} selected={note.id === selectedId} />
+                  <NoteRow note={note} number={index + 1} selected={note.id === selectedId} />
                 </li>
               ))}
             </ul>
@@ -131,16 +155,24 @@ export function NotesSidebar({
   );
 }
 
-function NoteRow({ note, selected }: { note: Note; selected: boolean }) {
+function NoteRow({ note, number, selected }: { note: Note; number: number; selected: boolean }) {
   const preview = notePreview(note.content);
+  const navigate = useNavigate();
 
   return (
     <Link
       to={`/notes/${note.id}`}
+      onClick={(event) => transitionClick(event, () => navigate(`/notes/${note.id}`))}
       className={`${styles.row} ${selected ? styles.selected : ''}`}
       aria-current={selected ? 'page' : undefined}
     >
-      <span className={styles.rowTitle}>{note.title}</span>
+      <span className={styles.rowNumber} aria-hidden="true">
+        {String(number).padStart(2, '0')}
+      </span>
+      <span className={styles.rowTitle}>
+        {note.title}
+        {note.starred && <span className={`${styles.dot} ${styles[noteColor(note)]}`} aria-label="Starred" />}
+      </span>
       <span className={styles.rowMeta}>
         <span className={styles.rowDate}>{formatNoteDate(note.updatedAt)}</span>
         <span className={styles.rowPreview}>{preview || 'No additional text'}</span>

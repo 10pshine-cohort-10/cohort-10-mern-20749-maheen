@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { Note } from '../types/note';
 import { NoteEditor } from './NoteEditor';
 
-const note: Note = { id: 3, title: 'Trip', content: '<p>pack bags</p>', version: 1, createdAt: '', updatedAt: '2025-05-05T10:00:00Z' };
+const note: Note = { id: 3, title: 'Trip', content: '<p>pack bags</p>', version: 1, starred: false, createdAt: '', updatedAt: '2025-05-05T10:00:00Z' };
 
 function renderEditor(props: Partial<Parameters<typeof NoteEditor>[0]> = {}) {
   const handlers = {
@@ -12,9 +12,10 @@ function renderEditor(props: Partial<Parameters<typeof NoteEditor>[0]> = {}) {
     onKeepMine: jest.fn(),
     onReload: jest.fn(),
     onDelete: jest.fn().mockResolvedValue(undefined),
-    onBack: jest.fn(),
+    onClose: jest.fn(),
+    onStar: jest.fn(),
   };
-  render(<NoteEditor note={note} status="saved" isNew={false} {...handlers} {...props} />);
+  render(<NoteEditor note={note} status="saved" isNew={false} starred={false} {...handlers} {...props} />);
   return handlers;
 }
 
@@ -60,5 +61,23 @@ describe('NoteEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete note' }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't delete the note");
+  });
+
+  it('closes and stars from the top bar', async () => {
+    const { onClose, onStar } = renderEditor();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Star note' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close note' }));
+
+    expect(onStar).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('turns a heading back into normal text', async () => {
+    renderEditor();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Normal text' }));
+
+    expect(document.execCommand).toHaveBeenCalledWith('formatBlock', false, 'p');
   });
 });

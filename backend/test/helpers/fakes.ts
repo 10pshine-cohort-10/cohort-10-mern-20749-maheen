@@ -23,6 +23,7 @@ export interface FakeNoteRow {
   title: string;
   content: string;
   version: number;
+  starred: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -46,6 +47,7 @@ export function noteRow(overrides: Partial<FakeNoteRow> = {}): FakeNoteRow {
     title: 'Shopping',
     content: '<p>Milk</p>',
     version: 1,
+    starred: 0,
     created_at: new Date('2026-01-02T10:00:00Z'),
     updated_at: new Date('2026-01-02T10:00:00Z'),
     ...overrides,
