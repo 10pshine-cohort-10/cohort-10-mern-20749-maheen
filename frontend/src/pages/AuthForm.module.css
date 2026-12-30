@@ -1,0 +1,18 @@
+/* shared by the login, signup and password pages */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.labelRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -8px;
+  font-size: 0.875rem;
+}
+
+.submit {
+  width: 100%;
+  margin-top: 4px;
+}
