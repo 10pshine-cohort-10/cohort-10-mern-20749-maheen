@@ -2,6 +2,7 @@ export interface Note {
   id: number;
   title: string;
   content: string; // html from the rich text editor, already sanitized
+  version: number; // goes up on every save
   createdAt: Date;
   updatedAt: Date;
 }

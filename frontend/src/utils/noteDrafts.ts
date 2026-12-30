@@ -2,7 +2,8 @@ import { ApiError } from '../api/client';
 import { deleteNote, updateNote } from '../api/notes';
 import type { Note } from '../types/note';
 
-export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'error';
+// conflict: someone saved this note in another tab or device after this edit started
+export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'error' | 'conflict';
 
 export const UNTITLED = 'Untitled';
 const SAVE_DELAY_MS = 800;
@@ -11,6 +12,7 @@ interface Draft {
   note: Note; // the note with the text that is on screen
   dirty: boolean; // has changes that were not sent yet
   failed: boolean;
+  force: boolean; // the user chose to save over the other change
   problem?: string; // why the backend refused it, when trying again won't help
   running: Promise<void> | null; // the save request that is on its way
   timer?: number;
@@ -42,6 +44,8 @@ export function takeLeftOver(userId: number): Note[] {
 export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
   const drafts = new Map<number, Draft>();
   const deleting = new Map<number, Promise<void>>();
+  // the newest version we have saved for each note. the editor's copy can be older while a save runs
+  const versions = new Map<number, number>();
 
   function schedule(id: number): void {
     const draft = drafts.get(id);
@@ -51,12 +55,13 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
   }
 
   function change(note: Note): void {
-    const draft = drafts.get(note.id) ?? { note, dirty: true, failed: false, running: null };
+    const draft = drafts.get(note.id) ?? { note, dirty: true, failed: false, force: false, running: null };
     draft.note = note;
     draft.dirty = true;
     draft.failed = false;
     draft.problem = undefined;
     drafts.set(note.id, draft);
+    versions.set(note.id, Math.max(versions.get(note.id) ?? 0, note.version));
     onStatus(note.id, 'unsaved');
     schedule(note.id);
   }
@@ -72,10 +77,13 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     draft.failed = false;
     onStatus(id, 'saving');
     const { title, content } = draft.note;
+    const version = draft.force ? undefined : versions.get(id);
 
-    draft.running = updateNote(id, { title: title.trim() || UNTITLED, content }).then(
+    draft.running = updateNote(id, { title: title.trim() || UNTITLED, content, version }).then(
       (saved) => {
         draft.running = null;
+        draft.force = false;
+        versions.set(id, saved.version);
         if (draft.dirty) {
           // typed more while this was saving
           onStatus(id, 'unsaved');
@@ -93,7 +101,8 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
         draft.failed = true;
         // a 400 (like "Note is too long") fails the same way every time, so say why
         draft.problem = err instanceof ApiError && err.status === 400 ? err.message : undefined;
-        onStatus(id, 'error');
+        const conflict = err instanceof ApiError && err.status === 409 && /another tab or device/.test(err.message);
+        onStatus(id, conflict ? 'conflict' : 'error');
       }
     );
     return draft.running;
@@ -142,11 +151,28 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     return removal;
   }
 
+  // after a conflict: save this text over the other change
+  function keepMine(id: number): Promise<Note | null> {
+    const draft = drafts.get(id);
+    if (draft) draft.force = true;
+    return finish(id);
+  }
+
+  // after a conflict: drop this text, so the note can be opened again with the other change
+  function discard(id: number): void {
+    window.clearTimeout(drafts.get(id)?.timer);
+    drafts.delete(id);
+    versions.delete(id);
+    onStatus(id, 'saved');
+  }
+
   return {
     change,
     finish,
     finishAll,
     remove,
+    keepMine,
+    discard,
     hasUnsaved: () => drafts.size > 0,
     problemFor: (id: number) => drafts.get(id)?.problem,
     unsavedNotes: () => [...drafts.values()].map((draft) => draft.note),

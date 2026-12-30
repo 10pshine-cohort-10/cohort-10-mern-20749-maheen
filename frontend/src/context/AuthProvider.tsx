@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as authApi from '../api/auth';
-import { ApiError } from '../api/client';
+import { ApiError, setShownUser } from '../api/client';
 import type { User } from '../types/user';
 import { AuthContext, type AuthContextValue, type SessionStatus } from './authContext';
 
@@ -25,6 +25,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return authApi.getCurrentUser().then(
       (current) => {
         if (mine !== version.current) return;
+        // requests have to say the new account before the pages for it start loading
+        setShownUser(current.id);
         setUser(current);
         setStatus('ready');
       },
@@ -32,6 +34,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (mine !== version.current) return;
         if (err instanceof ApiError && err.status === 401) {
           // 401 means nobody is logged in
+          setShownUser(null);
           setUser(null);
           setStatus('ready');
         } else {
@@ -48,6 +51,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signedIn = useCallback((next: User | null) => {
     version.current++;
+    setShownUser(next?.id ?? null);
     setUser(next);
     setStatus('ready');
   }, []);

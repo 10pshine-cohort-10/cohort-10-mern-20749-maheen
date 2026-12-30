@@ -80,7 +80,7 @@ export async function resetPasswordWithToken(tokenHash: string, newPasswordHash:
       return null;
     }
 
-    await connection.execute('UPDATE users SET password_hash = ?, password_changed_at = NOW() WHERE id = ?', [
+    await connection.execute('UPDATE users SET password_hash = ?, password_changed_at = NOW(), token_version = token_version + 1 WHERE id = ?', [
       newPasswordHash,
       userId,
     ]);

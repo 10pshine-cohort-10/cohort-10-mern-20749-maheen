@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   -- login tokens issued before this time are rejected (set when the password is reset)
   password_changed_at TIMESTAMP NULL DEFAULT NULL,
+  -- goes up on every password change. a login token with an older number stops working
+  token_version INT UNSIGNED NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email)
@@ -18,6 +20,8 @@ CREATE TABLE IF NOT EXISTS notes (
   title VARCHAR(200) NOT NULL,
   -- rich text editor output (html), can get long
   content MEDIUMTEXT NOT NULL,
+  -- goes up on every save, so two tabs can't overwrite each other without knowing
+  version INT UNSIGNED NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   -- dashboard query: a user's notes, most recently updated first

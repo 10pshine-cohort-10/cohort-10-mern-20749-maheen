@@ -3,12 +3,14 @@ import userEvent from '@testing-library/user-event';
 import type { Note } from '../types/note';
 import { NoteEditor } from './NoteEditor';
 
-const note: Note = { id: 3, title: 'Trip', content: '<p>pack bags</p>', createdAt: '', updatedAt: '2025-05-05T10:00:00Z' };
+const note: Note = { id: 3, title: 'Trip', content: '<p>pack bags</p>', version: 1, createdAt: '', updatedAt: '2025-05-05T10:00:00Z' };
 
 function renderEditor(props: Partial<Parameters<typeof NoteEditor>[0]> = {}) {
   const handlers = {
     onChange: jest.fn(),
     onRetry: jest.fn(),
+    onKeepMine: jest.fn(),
+    onReload: jest.fn(),
     onDelete: jest.fn().mockResolvedValue(undefined),
     onBack: jest.fn(),
   };

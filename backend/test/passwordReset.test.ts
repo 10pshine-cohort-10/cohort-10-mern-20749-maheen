@@ -143,7 +143,7 @@ describe('password reset api', () => {
       const [hash, userId] = updateUser.firstCall.args[1] as [string, number];
       expect(userId).to.equal(1);
       expect(await bcrypt.compare(password, hash)).to.equal(true);
-      expect(updateUser.firstCall.args[0]).to.include('password_changed_at = NOW()');
+      expect(updateUser.firstCall.args[0]).to.include('password_changed_at = NOW(), token_version = token_version + 1');
       expect(markUsed.calledOnce).to.equal(true);
       expect(connection.commit.calledOnce).to.equal(true);
     });

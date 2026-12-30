@@ -9,10 +9,11 @@ interface UserRow extends RowDataPacket {
   email: string;
   password_hash: string;
   password_changed_at: Date | null;
+  token_version: number;
   created_at: Date;
 }
 
-const USER_COLUMNS = 'id, name, email, password_hash, password_changed_at, created_at';
+const USER_COLUMNS = 'id, name, email, password_hash, password_changed_at, token_version, created_at';
 
 function toUserRecord(row: UserRow): UserRecord {
   return {
@@ -21,6 +22,7 @@ function toUserRecord(row: UserRow): UserRecord {
     email: row.email,
     passwordHash: row.password_hash,
     passwordChangedAt: row.password_changed_at,
+    tokenVersion: row.token_version ?? 0,
     createdAt: row.created_at,
   };
 }

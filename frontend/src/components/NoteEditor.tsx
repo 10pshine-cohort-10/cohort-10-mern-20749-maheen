@@ -15,6 +15,8 @@ interface NoteEditorProps {
   isNew: boolean;
   onChange: (note: Note) => void;
   onRetry: () => void;
+  onKeepMine: () => void;
+  onReload: () => void;
   onDelete: () => Promise<void>;
   onBack: () => void;
 }
@@ -24,10 +26,11 @@ const statusText: Record<SaveStatus, string> = {
   unsaved: 'Editing…',
   saving: 'Saving…',
   error: "Couldn't save",
+  conflict: 'Changed somewhere else',
 };
 
 // the page gives this a key of note.id, so opening another note starts a fresh editor
-export function NoteEditor({ note, status, saveProblem, isNew, onChange, onRetry, onDelete, onBack }: NoteEditorProps) {
+export function NoteEditor({ note, status, saveProblem, isNew, onChange, onRetry, onKeepMine, onReload, onDelete, onBack }: NoteEditorProps) {
   const [title, setTitle] = useState(note.title);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -72,7 +75,18 @@ export function NoteEditor({ note, status, saveProblem, isNew, onChange, onRetry
         </button>
 
         <div className={styles.actions}>
-          {status === 'error' && saveProblem ? (
+          {status === 'conflict' ? (
+            <span className={styles.conflict} role="alert">
+              Changed in another tab.{' '}
+              <button type="button" className={styles.retry} onClick={onReload}>
+                Load that
+              </button>{' '}
+              or{' '}
+              <button type="button" className={styles.retry} onClick={onKeepMine}>
+                keep mine
+              </button>
+            </span>
+          ) : status === 'error' && saveProblem ? (
             <span className={styles.problem} role="alert">
               {saveProblem}. Change the note to save it.
             </span>

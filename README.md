@@ -52,8 +52,16 @@ someone else's note id returns 404, the same as a note that doesn't exist.
 | GET | /api/notes | | Sorted by `updated_at` (latest first), then by id (higher first) for notes updated in the same second. Optional query: `search` (title and content), `page` (default 1), `limit` (default 20, max 100), e.g. `/api/notes?search=shop&page=1&limit=20` |
 | GET | /api/notes/:id | | One note |
 | POST | /api/notes | `{ title, content }` | `content` is html from the editor, unsafe tags/attributes are removed |
-| PUT | /api/notes/:id | `{ title, content }` | Replaces title and content |
+| PUT | /api/notes/:id | `{ title, content, version? }` | Replaces title and content. With `version` (from the note you started editing), it returns 409 if the note was saved somewhere else since then |
 | DELETE | /api/notes/:id | | 204 on success |
+
+Every note has a `version` that goes up on each save. The app sends it, so two tabs can't
+overwrite each other without the user choosing to. The app also sends `X-User-Id` with the id of
+the account it shows; if the login cookie belongs to someone else (another tab logged in as a
+different user), the request is refused with 409. Notes routes allow 300 requests a minute.
+
+Changing the password raises the user's `token_version`, so every older login stops working,
+even one made in the same second.
 
 ### Tests
 

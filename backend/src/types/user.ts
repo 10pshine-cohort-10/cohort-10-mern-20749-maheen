@@ -5,6 +5,7 @@ export interface UserRecord {
   email: string;
   passwordHash: string;
   passwordChangedAt: Date | null;
+  tokenVersion: number;
   createdAt: Date;
 }
 

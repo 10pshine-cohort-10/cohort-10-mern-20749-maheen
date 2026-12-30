@@ -132,6 +132,10 @@ export function NotesPage() {
   const failedElsewhere = Object.entries(statuses).some(
     ([id, status]) => status === 'error' && Number(id) !== selectedId
   );
+  // a conflict can't be fixed with retry, the user has to open the note and choose
+  const conflictElsewhere = Object.entries(statuses).some(
+    ([id, status]) => status === 'conflict' && Number(id) !== selectedId
+  );
 
   function handleSearch(value: string): void {
     setSearch(value);
@@ -181,6 +185,7 @@ export function NotesPage() {
         loggingOut={loggingOut}
         createError={createError}
         saveFailed={failedElsewhere}
+        saveConflict={conflictElsewhere}
         onSearchChange={handleSearch}
         onCreate={handleCreate}
         onRetry={retryList}
@@ -193,13 +198,18 @@ export function NotesPage() {
       <main className={styles.main} inert={loggingOut}>
         {current?.note ? (
           <NoteEditor
-            key={current.id}
+            key={`${current.id}-${openKey}`}
             note={current.note}
             status={statuses[current.id] ?? 'saved'}
             saveProblem={drafts.problemFor(current.id)}
             isNew={current.id === newId}
             onChange={drafts.change}
             onRetry={() => void drafts.finish(current.id)}
+            onKeepMine={() => void drafts.keepMine(current.id)}
+            onReload={() => {
+              drafts.discard(current.id);
+              setOpenKey((key) => key + 1);
+            }}
             onDelete={() => handleDelete(current.id)}
             onBack={() => navigate('/')}
           />

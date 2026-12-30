@@ -159,5 +159,30 @@ describe('auth api', () => {
       expect((before.body as ErrorResponse).message).to.match(/password was changed/);
       expect(after.status).to.equal(200);
     });
+
+    it('rejects a login made before the last password change, even in the same second', async () => {
+      db.execute.resolves([[userRow({ token_version: 1 })], []]);
+
+      const old = await request(app).get('/api/auth/me').set('Cookie', loginCookie(1, 0));
+      const current = await request(app).get('/api/auth/me').set('Cookie', loginCookie(1, 1));
+
+      expect(old.status).to.equal(401);
+      expect(current.status).to.equal(200);
+    });
+  });
+
+  describe('logout from a tab that shows another account', () => {
+    it("keeps the newer login from another tab", async () => {
+      const res = await request(app).post('/api/auth/logout').set('Cookie', loginCookie(2)).set('X-User-Id', '1');
+
+      expect(res.status).to.equal(200);
+      expect(res.headers['set-cookie']).to.equal(undefined);
+    });
+
+    it('clears the cookie when it belongs to the same account', async () => {
+      const res = await request(app).post('/api/auth/logout').set('Cookie', loginCookie(1)).set('X-User-Id', '1');
+
+      expect(String(res.headers['set-cookie'])).to.match(/token=;/);
+    });
   });
 });
