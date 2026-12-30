@@ -7,6 +7,7 @@ import { NoteEditor } from '../components/NoteEditor';
 import { NotesSidebar } from '../components/NotesSidebar';
 import { useAuth } from '../hooks/useAuth';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { useLiveNotes } from '../hooks/useLiveNotes';
 import type { Note } from '../types/note';
 import { errorMessage } from '../utils/errorMessage';
 import { createNoteDrafts, keepLeftOver, onLeftOver, takeLeftOver, UNTITLED, type SaveStatus } from '../utils/noteDrafts';
@@ -43,6 +44,8 @@ export function NotesPage() {
 
   const [opened, setOpened] = useState<OpenedNote | null>(null);
   const [openKey, setOpenKey] = useState(0);
+  // goes up when another tab changed the open note, so the editor starts again with that text
+  const [liveKey, setLiveKey] = useState(0);
   const [newId, setNewId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -123,6 +126,23 @@ export function NotesPage() {
       setOpened((open) => (open?.id === selectedId ? null : open));
     };
   }, [selectedId, openKey, drafts]);
+
+  // a change from another tab: refresh the list, and show the new text if this tab has no unsaved edits.
+  // with unsaved edits the next save gets a conflict instead, and the user picks which text to keep
+  useLiveNotes({
+    onSaved: (note) => {
+      refreshList();
+      if (note.id !== selectedRef.current || drafts.isUnsaved(note.id)) return;
+      setOpened({ id: note.id, note });
+      setLiveKey((key) => key + 1);
+    },
+    onDeleted: (id) => {
+      setNotes((list) => list.filter((note) => note.id !== id));
+      refreshList();
+      if (id !== selectedRef.current || drafts.isUnsaved(id)) return;
+      setOpened({ id, missing: true });
+    },
+  });
 
   // if this page closed with text that couldn't be saved (the login ran out, or another tab
   // logged out), it comes back here after logging in again and gets saved
@@ -217,7 +237,7 @@ export function NotesPage() {
       <main className={styles.main} inert={loggingOut}>
         {current?.note ? (
           <NoteEditor
-            key={`${current.id}-${openKey}`}
+            key={`${current.id}-${openKey}-${liveKey}`}
             note={current.note}
             status={statuses[current.id] ?? 'saved'}
             saveProblem={drafts.problemFor(current.id)}

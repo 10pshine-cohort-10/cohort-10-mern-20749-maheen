@@ -65,6 +65,13 @@ different user), the request is refused with 409. Notes routes allow 300 request
 Changing the password raises the user's `token_version`, so every older login stops working,
 even one made in the same second.
 
+### Live updates (Socket.IO)
+
+The server also runs Socket.IO on the same port. A connection needs the same login cookie as the
+api, and joins a room for that user only. After a note is created, saved or deleted, the server
+sends `note:saved` (`{ note }`) or `note:deleted` (`{ id }`) to the user's other tabs. The tab that
+made the change sends its connection id in `X-Socket-Id`, so it isn't told about its own change.
+
 ### Tests
 
 Mocha and Chai, with Supertest for the API routes and Sinon for the fakes. The database and the
@@ -98,6 +105,8 @@ What the app does:
   built on the browser's own editing, so there is no editor library to install
 - notes save on their own while you type. if saving fails, the text stays and you can retry
 - on phones the list and the open note are separate screens
+- live updates with Socket.IO: a note changed, added or deleted in one tab or device shows up in
+  your other open tabs straight away. if you have unsaved edits there, the editor asks which text to keep
 - export a note as Markdown or plain text, or print it / save it as a pdf (the download
   button above the note). the profile page can download every note as one Markdown file
 - a profile page (click your name in the sidebar) to change your name or password.

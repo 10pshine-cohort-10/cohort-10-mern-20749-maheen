@@ -186,6 +186,7 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     keepMine,
     discard,
     hasUnsaved: () => drafts.size > 0,
+    isUnsaved: (id: number) => drafts.has(id) || deleting.has(id),
     problemFor: (id: number) => drafts.get(id)?.problem,
     // with the newest version we know of, so saving it later doesn't look like a conflict
     unsavedNotes: () =>
