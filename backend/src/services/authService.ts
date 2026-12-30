@@ -1,8 +1,14 @@
 import bcrypt from 'bcryptjs';
-import { createUser, findUserByEmail, findUserById } from '../repositories/userRepository';
+import {
+  createUser,
+  findUserByEmail,
+  findUserById,
+  updateUserName,
+  updateUserPassword,
+} from '../repositories/userRepository';
 import { AppError } from '../utils/AppError';
 import type { UserRecord } from '../types/user';
-import type { LoginInput, SignupInput } from '../validators/authSchemas';
+import type { ChangePasswordInput, LoginInput, SignupInput } from '../validators/authSchemas';
 
 export const SALT_ROUNDS = 12;
 
@@ -41,5 +47,42 @@ export async function login(input: LoginInput): Promise<UserRecord> {
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw new Error('Login failed', { cause: err });
+  }
+}
+
+async function loadUser(userId: number): Promise<UserRecord> {
+  const user = await findUserById(userId);
+  if (!user) throw new AppError('Please log in to continue', 401);
+  return user;
+}
+
+export async function updateName(userId: number, name: string): Promise<UserRecord> {
+  try {
+    await updateUserName(userId, name);
+    return await loadUser(userId);
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new Error('Could not update the name', { cause: err });
+  }
+}
+
+export async function changePassword(userId: number, input: ChangePasswordInput): Promise<UserRecord> {
+  try {
+    const user = await loadUser(userId);
+    if (!(await bcrypt.compare(input.currentPassword, user.passwordHash))) {
+      // 400, not 401: the user is still logged in, only this form is wrong
+      throw new AppError('Your current password is not right', 400);
+    }
+    const passwordHash = await bcrypt.hash(input.newPassword, SALT_ROUNDS);
+    const tokenVersion = await updateUserPassword(userId, passwordHash, user.tokenVersion);
+    if (tokenVersion === null) {
+      // the password was reset or changed somewhere else after we checked it
+      throw new AppError('Your password was just changed somewhere else. Please log in again.', 401);
+    }
+    // the login cookie gets the version from this change, not whatever is in the table by now
+    return { ...user, passwordHash, tokenVersion };
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new Error('Could not change the password', { cause: err });
   }
 }

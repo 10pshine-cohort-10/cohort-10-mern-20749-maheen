@@ -1,7 +1,7 @@
 import { ApiError } from '../api/client';
 import { deleteNote, updateNote } from '../api/notes';
 import type { Note } from '../types/note';
-import { createNoteDrafts, keepLeftOver, takeLeftOver } from './noteDrafts';
+import { createNoteDrafts, keepLeftOver, onLeftOver, takeLeftOver } from './noteDrafts';
 
 jest.mock('../api/notes');
 const updateMock = jest.mocked(updateNote);
@@ -90,6 +90,18 @@ describe('createNoteDrafts', () => {
     expect(takeLeftOver(2)).toEqual([]);
     expect(takeLeftOver(1)).toEqual([{ ...note, content: '<p>not saved</p>' }]);
     expect(takeLeftOver(1)).toEqual([]);
+  });
+
+  it('adds left over text to what is kept and tells an open page about it', () => {
+    const listener = jest.fn();
+    const stop = onLeftOver(listener);
+
+    keepLeftOver(3, [{ ...note, id: 1 }]);
+    keepLeftOver(3, [{ ...note, id: 2 }]);
+    stop();
+
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(takeLeftOver(3).map((kept) => kept.id)).toEqual([1, 2]);
   });
 
   it('sends one request at a time and saves what was typed during it', async () => {

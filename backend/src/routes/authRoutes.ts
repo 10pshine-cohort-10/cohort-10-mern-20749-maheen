@@ -1,11 +1,18 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { loginHandler, logoutHandler, meHandler, signupHandler } from '../controllers/authController';
+import {
+  changePasswordHandler,
+  loginHandler,
+  logoutHandler,
+  meHandler,
+  signupHandler,
+  updateMeHandler,
+} from '../controllers/authController';
 import { forgotPasswordHandler, resetPasswordHandler } from '../controllers/passwordResetController';
 import { requireAuth } from '../middleware/requireAuth';
 import { validateBody } from '../middleware/validateBody';
 import { AppError } from '../utils/AppError';
-import { loginSchema, signupSchema } from '../validators/authSchemas';
+import { changePasswordSchema, loginSchema, signupSchema, updateProfileSchema } from '../validators/authSchemas';
 import { forgotPasswordSchema, resetPasswordSchema } from '../validators/passwordResetSchemas';
 
 function createLimiter(limit: number, windowMinutes: number) {
@@ -34,6 +41,9 @@ authRouter.post('/signup', authLimiter, validateBody(signupSchema), signupHandle
 authRouter.post('/login', authLimiter, validateBody(loginSchema), loginHandler);
 authRouter.post('/logout', logoutHandler);
 authRouter.get('/me', requireAuth, meHandler);
+authRouter.patch('/me', requireAuth, validateBody(updateProfileSchema), updateMeHandler);
+// same limit as login, it also checks a password
+authRouter.post('/change-password', authLimiter, requireAuth, validateBody(changePasswordSchema), changePasswordHandler);
 
 authRouter.post('/forgot-password', forgotLimiter, validateBody(forgotPasswordSchema), forgotPasswordHandler);
 authRouter.post('/reset-password', resetLimiter, validateBody(resetPasswordSchema), resetPasswordHandler);

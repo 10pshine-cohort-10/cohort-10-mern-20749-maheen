@@ -1,8 +1,9 @@
 import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import * as authService from '../services/authService';
 import { toPublicUser } from '../types/user';
+import { AppError } from '../utils/AppError';
 import { AUTH_COOKIE, EXPECTED_USER_HEADER, signToken, TOKEN_TTL_SECONDS, verifyToken } from '../utils/token';
-import type { LoginInput, SignupInput } from '../validators/authSchemas';
+import type { ChangePasswordInput, LoginInput, SignupInput, UpdateProfileInput } from '../validators/authSchemas';
 
 // httpOnly: javascript in the browser can't read it, so an XSS bug can't steal the token
 // sameSite strict: the browser won't send it on requests coming from other sites (CSRF protection)
@@ -66,4 +67,32 @@ export function logoutHandler(req: Request, res: Response): void {
 
 export function meHandler(req: Request, res: Response): void {
   res.json({ success: true, user: req.user });
+}
+
+// requireAuth runs first, so req.user is set
+function currentUserId(req: Request): number {
+  if (!req.user) throw new AppError('Please log in to continue', 401);
+  return req.user.id;
+}
+
+export async function updateMeHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = await authService.updateName(currentUserId(req), (req.body as UpdateProfileInput).name);
+    req.log.info({ userId: user.id }, 'Profile updated');
+    res.json({ success: true, user: toPublicUser(user) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function changePasswordHandler(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = await authService.changePassword(currentUserId(req), req.body as ChangePasswordInput);
+    // other devices are logged out now, this browser gets a new login so it stays in
+    setAuthCookie(res, user.id, user.tokenVersion);
+    req.log.info({ userId: user.id }, 'Password changed');
+    res.json({ success: true, user: toPublicUser(user) });
+  } catch (err) {
+    next(err);
+  }
 }

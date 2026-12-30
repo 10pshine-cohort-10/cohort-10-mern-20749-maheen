@@ -12,6 +12,9 @@ export interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateName: (name: string) => Promise<void>;
+  // ends the login on every other device, this one stays logged in
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   // for when the backend has already ended the session itself, like after a password reset
   forgetUser: () => void;
 }

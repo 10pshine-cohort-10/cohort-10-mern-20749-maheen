@@ -21,9 +21,10 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
     }
 
     // after a password change, tokens from before it stop working (logs out other devices).
-    // the version check also catches a token made in the same second as the change
+    // accounts changed before versions existed (version 0) still use the time of the change
     const changedAt = user.passwordChangedAt ? Math.floor(user.passwordChangedAt.getTime() / 1000) : 0;
-    if (version !== user.tokenVersion || issuedAt < changedAt) {
+    const stale = user.tokenVersion > 0 ? version !== user.tokenVersion : issuedAt < changedAt;
+    if (stale) {
       throw new AppError('Your password was changed, please log in again', 401);
     }
 

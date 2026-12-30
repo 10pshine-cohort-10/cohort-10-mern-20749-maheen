@@ -27,16 +27,28 @@ export type NoteDrafts = ReturnType<typeof createNoteDrafts>;
 
 // text that was still unsaved when the notes page closed, for example because the login ran out.
 // kept per account, so it only comes back when the same user logs in again
-const leftOver = new Map<number, Note[]>();
+const leftOver = new Map<number, Map<number, Note>>();
+// a notes page that is already open again wants to hear about text that comes in late
+const leftOverListeners = new Set<() => void>();
 
 export function keepLeftOver(userId: number, notes: Note[]): void {
-  if (notes.length > 0) leftOver.set(userId, notes);
+  if (notes.length === 0) return;
+  // added to what is already kept, so two pages closing one after the other don't lose anything
+  const kept = leftOver.get(userId) ?? new Map<number, Note>();
+  notes.forEach((note) => kept.set(note.id, note));
+  leftOver.set(userId, kept);
+  leftOverListeners.forEach((listener) => listener());
 }
 
 export function takeLeftOver(userId: number): Note[] {
-  const notes = leftOver.get(userId) ?? [];
+  const notes = [...(leftOver.get(userId)?.values() ?? [])];
   leftOver.delete(userId);
   return notes;
+}
+
+export function onLeftOver(listener: () => void): () => void {
+  leftOverListeners.add(listener);
+  return () => leftOverListeners.delete(listener);
 }
 
 // holds text that isn't saved yet and does the autosave. it lives in the notes page and not in the
@@ -175,6 +187,8 @@ export function createNoteDrafts({ onStatus, onSaved }: NoteDraftsOptions) {
     discard,
     hasUnsaved: () => drafts.size > 0,
     problemFor: (id: number) => drafts.get(id)?.problem,
-    unsavedNotes: () => [...drafts.values()].map((draft) => draft.note),
+    // with the newest version we know of, so saving it later doesn't look like a conflict
+    unsavedNotes: () =>
+      [...drafts.values()].map((draft) => ({ ...draft.note, version: versions.get(draft.note.id) ?? draft.note.version })),
   };
 }

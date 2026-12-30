@@ -13,6 +13,8 @@ export function fakeAuth(overrides: Partial<AuthContextValue> = {}): AuthContext
     login: jest.fn().mockResolvedValue(undefined),
     signup: jest.fn().mockResolvedValue(undefined),
     logout: jest.fn().mockResolvedValue(undefined),
+    updateName: jest.fn().mockResolvedValue(undefined),
+    changePassword: jest.fn().mockResolvedValue(undefined),
     forgetUser: jest.fn(),
     ...overrides,
   };

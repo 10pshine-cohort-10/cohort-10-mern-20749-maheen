@@ -115,9 +115,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const forgetUser = useCallback(() => signedIn(null), [signedIn]);
 
+  // if the tab moved to another account (or logged out) while this was on its way, the answer
+  // belongs to the old account and must not put it back
+  const forThisSession = useCallback(
+    (mine: number) => (next: User) => {
+      if (mine === version.current) signedIn(next);
+    },
+    [signedIn]
+  );
+
+  const updateName = useCallback(
+    (name: string) => authApi.updateName(name).then(forThisSession(version.current)),
+    [forThisSession]
+  );
+
+  const changePassword = useCallback(
+    (currentPassword: string, newPassword: string) =>
+      authApi.changePassword(currentPassword, newPassword).then(forThisSession(version.current)),
+    [forThisSession]
+  );
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, status, retry, login, signup, logout, forgetUser }),
-    [user, status, retry, login, signup, logout, forgetUser]
+    () => ({ user, status, retry, login, signup, logout, updateName, changePassword, forgetUser }),
+    [user, status, retry, login, signup, logout, updateName, changePassword, forgetUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
